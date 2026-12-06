@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS topics (
   status TEXT DEFAULT 'candidate',     -- candidate|selected|researching|researched|scripted|voiced|rendered|thumbnailed|ready|scheduled|published|held|rejected|failed
   hold_reason TEXT,
   seed_sources_json TEXT,
+  search_query TEXT,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );

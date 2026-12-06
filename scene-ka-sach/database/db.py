@@ -16,9 +16,16 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
+MIGRATIONS = [("topics", "search_query", "TEXT")]
+
+
 def init() -> None:
     with connect() as c:
         c.executescript(SCHEMA.read_text(encoding="utf-8"))
+        for table, col, typ in MIGRATIONS:
+            cols = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+            if col not in cols:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 
 
 @contextmanager

@@ -209,6 +209,11 @@ def voice_script(script: dict, workdir: Path) -> dict:
     adir.mkdir(parents=True, exist_ok=True)
     scenes = script["scenes"]
     timings, providers = [], set()
+    if resolve_provider() == "gemini":
+        timings = _batched_gemini(script, adir, kind)
+        meta = {"providers": ["gemini"], "scenes": timings, "total": sum(t["duration"] for t in timings)}
+        (workdir / "voice.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+        return meta
     for i, sc in enumerate(scenes):
         clip = synth(sc["narration"], adir / f"scene_{sc['n']:03d}.mp3", kind,
                      prev_text=scenes[i - 1]["narration"] if i else "",
@@ -220,3 +225,64 @@ def voice_script(script: dict, workdir: Path) -> dict:
             "total": sum(t["duration"] for t in timings)}
     (workdir / "voice.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return meta
+
+
+def silences(path: Path, noise_db: int = -35, min_d: float = 0.18) -> list[tuple[float, float]]:
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
+                        f"silencedetect=n={noise_db}dB:d={min_d}", "-f", "null", "-"], capture_output=True, text=True)
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return list(zip(starts, ends))
+
+
+def split_points(texts: list[str], dur: float, sil: list[tuple[float, float]], window: float = 2.5) -> list[float]:
+    """Cut times between consecutive texts: the pause nearest each proportional boundary."""
+    total = sum(len(t) for t in texts) or 1
+    cuts, acc, last = [], 0, 0.0
+    for t in texts[:-1]:
+        acc += len(t)
+        guess = dur * acc / total
+        cands = [((a + b) / 2) for a, b in sil if last + 0.5 < (a + b) / 2 < dur - 0.3 and abs((a + b) / 2 - guess) <= window]
+        cut = min(cands, key=lambda m: abs(m - guess)) if cands else guess
+        cuts.append(cut)
+        last = cut
+    return cuts
+
+
+def _batched_gemini(script: dict, adir: Path, kind: str, max_chars: int = 950) -> list[dict]:
+    """Fewer TTS requests (free-tier friendly): group scenes, synthesize once, split at pauses."""
+    scenes = script["scenes"]
+    pron = pronunciations(script.get("pronunciations"))
+    groups, cur, n = [], [], 0
+    for sc in scenes:
+        if cur and n + len(sc["narration"]) > max_chars:
+            groups.append(cur)
+            cur, n = [], 0
+        cur.append(sc)
+        n += len(sc["narration"])
+    if cur:
+        groups.append(cur)
+    timings = []
+    for gi, grp in enumerate(groups):
+        texts = [apply_pron(sc["narration"], pron) for sc in grp]
+        joined = "\n\n".join(texts)
+        h = hashlib.sha256(json.dumps(["gemini-batch", joined, kind, settings()["gemini"]["tts_voice"]]).encode()).hexdigest()[:24]
+        CACHE.mkdir(parents=True, exist_ok=True)
+        cached = CACHE / f"{h}.mp3"
+        whole = adir / f"group_{gi:02d}.mp3"
+        if cached.exists():
+            shutil.copy(cached, whole)
+        else:
+            control.check("voiceover")
+            _gemini_tts(joined, whole, kind)
+            shutil.copy(whole, cached)
+        dur = ffprobe_duration(whole)
+        cuts = split_points(texts, dur, silences(whole)) if len(grp) > 1 else []
+        bounds = [0.0] + cuts + [dur]
+        for sc, a, b in zip(grp, bounds, bounds[1:]):
+            outp = adir / f"scene_{sc['n']:03d}.mp3"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(whole), "-ss", f"{a:.3f}", "-to", f"{b:.3f}",
+                            "-af", "afade=t=in:d=0.03", "-ar", "44100", "-ac", "1", "-b:a", "128k", str(outp)], check=True)
+            d = ffprobe_duration(outp)
+            timings.append({"n": sc["n"], "audio": str(outp), "duration": d, "words": _map_words(sc["narration"], [], d)})
+    return timings

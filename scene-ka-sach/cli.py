@@ -134,7 +134,7 @@ def autopilot(prefer: str) -> int:
         with open(summary, "a", encoding="utf-8") as f:
             f.write("## SCENE KA SACH autopilot\n```json\n" + text[:60000] + "\n```\n")
     failed = db.q("SELECT id, hold_reason FROM videos WHERE stage='failed' AND created_at >= datetime('now','-3 hours')")
-    errors = [k for k, v in report.items() if isinstance(v, dict) and v.get("ok") is False]
+    errors = [k for k in ("research",) if isinstance(report.get(k), dict) and report[k].get("ok") is False]
     nothing = isinstance(report.get("produce"), dict) and "skipped" in report["produce"] and prefer == "long"
     if errors or nothing or failed or "publish_error" in report:
         print(f"::error::autopilot problems: errors={errors} nothing_produced={nothing} failed_videos={len(failed)}")

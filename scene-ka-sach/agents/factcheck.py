@@ -8,6 +8,7 @@ Status rules (applied by code, not by the LLM):
 Topic verdict: ready | hold (needs review) | reject.
 """
 from __future__ import annotations
+import json
 from pathlib import Path
 from agents import llm, prompts
 from agents.textutil import domain
@@ -65,15 +66,26 @@ def build_dossier(topic_id: int) -> dict:
     t = db.one("SELECT * FROM topics WHERE id=?", (topic_id,))
     db.ex("UPDATE topics SET status='researching' WHERE id=?", (topic_id,))
     kind = t["kind"]
-    res = llm.complete("dossier", prompts.DOSSIER_SYSTEM, prompts.DOSSIER_PROMPT.format(
-        title=t["title"], subject=t["subject"], angle=t["angle"], kind=kind,
-        min_claims=18 if kind == "long" else 6, max_claims=30 if kind == "long" else 10),
-        grounded=True, ref=f"topic:{topic_id}")
-    d = res.data
+    from agents.research_agent import mark_grounding_unavailable, research_mode
+    pre_checked = False
+    if research_mode() == "rss":
+        d, pre_checked = rss_dossier(t), True
+    else:
+        try:
+            res = llm.complete("dossier", prompts.DOSSIER_SYSTEM, prompts.DOSSIER_PROMPT.format(
+                title=t["title"], subject=t["subject"], angle=t["angle"], kind=kind,
+                min_claims=18 if kind == "long" else 6, max_claims=30 if kind == "long" else 10),
+                grounded=True, ref=f"topic:{topic_id}")
+            d = res.data
+        except llm.LLMError as e:
+            if "429" not in str(e):
+                raise
+            mark_grounding_unavailable()
+            d, pre_checked = rss_dossier(t), True
     db.ex("DELETE FROM sources WHERE claim_id IN (SELECT id FROM claims WHERE topic_id=?)", (topic_id,))
     db.ex("DELETE FROM claims WHERE topic_id=?", (topic_id,))
     for c in d.get("claims", []):
-        checked = [{**s, "trust": trust_of(s.get("url", "")), "reachable": reachable(s.get("url", ""))}
+        checked = [{**s, "trust": trust_of(s.get("url", "")), "reachable": True if pre_checked else reachable(s.get("url", ""))}
                    for s in c.get("sources", []) if s.get("url", "").startswith("http")]
         status = classify(c, checked)
         cid = db.ex("INSERT INTO claims(topic_id,claim_key,claim,claim_type,sensitive,status) VALUES(?,?,?,?,?,?)",
@@ -89,6 +101,51 @@ def build_dossier(topic_id: int) -> dict:
     path = write_markdown(topic_id, d, verdict, reason)
     db.event("info" if verdict == "ready" else "warn", "factcheck", f"topic {topic_id}: {verdict} {reason or ''}", str(path))
     return {"verdict": verdict, "reason": reason, "dossier": d, "path": str(path)}
+
+
+def rss_dossier(t: dict) -> dict:
+    """Dossier from downloaded articles; every source keeps only quotes verified verbatim in the article text."""
+    from agents import news
+    long = t["kind"] == "long"
+    seeds = json.loads(t["seed_sources_json"] or "[]")
+    seeds = [s if isinstance(s, dict) else {"url": s, "title": "", "publisher": "", "date": ""} for s in seeds]
+    found = news.search(t.get("search_query") or t["subject"] or t["title"], days=365 * 3, limit=25)
+    arts, doms = [], set()
+    for a in seeds + found:
+        dm = domain(a["url"])
+        if not a["url"].startswith("http") or dm in doms or trust_of(a["url"]) == "low":
+            continue
+        text = news.article_text(a["url"])
+        news.polite_pause()
+        if len(text) < 600:
+            continue
+        doms.add(dm)
+        arts.append({**a, "text": text})
+        if len(arts) >= (9 if long else 5):
+            break
+    if len(arts) < (3 if long else 2):
+        return {"summary": "", "claims": [], "timeline": [], "people": [], "privacy_flags": [],
+                "open_questions": [f"only {len(arts)} readable articles found"]}
+    src_txt = "\n\n".join(f"[{i + 1}] {a['publisher'] or domain(a['url'])} | {a['date']} | {a['url']}\n{a['text'][:5000]}"
+                           for i, a in enumerate(arts))
+    res = llm.complete("dossier_rss", prompts.DOSSIER_SYSTEM, prompts.RSS_DOSSIER_PROMPT.format(
+        title=t["title"], subject=t["subject"], angle=t["angle"], kind=t["kind"],
+        min_claims=16 if long else 6, max_claims=28 if long else 10, sources=src_txt), ref=f"topic:{t['id']}")
+    d = res.data
+    dropped = 0
+    for c in d.get("claims", []):
+        srcs = []
+        for ev in c.get("evidence", []):
+            i = ev.get("source")
+            if isinstance(i, int) and 0 < i <= len(arts) and news.quote_in(ev.get("quote", ""), arts[i - 1]["text"]):
+                a = arts[i - 1]
+                srcs.append({"url": a["url"], "publisher": a["publisher"] or domain(a["url"]), "date": a["date"],
+                             "evidence": ev["quote"]})
+            else:
+                dropped += 1
+        c["sources"] = srcs
+    d.setdefault("open_questions", []).append(f"{dropped} evidence quotes failed verbatim verification and were discarded")
+    return d
 
 
 def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:

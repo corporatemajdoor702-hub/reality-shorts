@@ -84,8 +84,77 @@ def rescore(item: dict, pool: list[str], grounding: list[dict]) -> tuple[float, 
     return round(score, 2), s
 
 
+def research_mode() -> str:
+    from datetime import date
+    m = settings()["research"].get("mode", "auto")
+    if m != "auto":
+        return m
+    until = control.get("grounding_unavailable_until")
+    return "rss" if until and until >= date.today().isoformat() else "grounded"
+
+
+def mark_grounding_unavailable(days: int = 7) -> None:
+    from datetime import date, timedelta
+    control.set("grounding_unavailable_until", (date.today() + timedelta(days=days)).isoformat())
+
+
 def run_cycle(n: int | None = None) -> list[int]:
     control.check("research cycle")
+    if research_mode() == "rss":
+        return run_cycle_rss(n)
+    try:
+        return _run_cycle_grounded(n)
+    except llm.LLMError as e:
+        if "429" in str(e) and settings()["research"].get("mode", "auto") == "auto":
+            log.warning("grounded search unavailable (%s) — switching to RSS research for 7 days", str(e)[:120])
+            mark_grounding_unavailable()
+            return run_cycle_rss(n)
+        raise
+
+
+def run_cycle_rss(n: int | None = None) -> list[int]:
+    from agents import news
+    cfg = settings()["research"]
+    n = n or cfg["topics_per_cycle"]
+    pool = existing_titles()
+    heads = []
+    for qy in SIGNAL_QUERIES:
+        heads += news.search(qy, days=7, limit=8)
+    seen, uniq = set(), []
+    for h in heads:
+        k = h["title"].lower()[:70]
+        if k not in seen:
+            seen.add(k)
+            uniq.append(h)
+    if len(uniq) < 5:
+        raise RuntimeError(f"only {len(uniq)} headlines found — news feeds unavailable")
+    uniq = uniq[:70]
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
+    lines = "\n".join(f"{i + 1}. {h['title']} — {h['publisher']} ({h['date']})" for i, h in enumerate(uniq))
+    res = llm.complete("research_topics_rss", prompts.RESEARCH_SYSTEM, prompts.RSS_RESEARCH_PROMPT.format(
+        today=today, headlines=lines, existing="\n".join(pool[:120]) or "(none)", n=n))
+    items = res.data if isinstance(res.data, list) else res.data.get("topics", [])
+    ids = []
+    for it in items:
+        if not it.get("title") or is_duplicate(it["title"], it.get("subject", ""), pool):
+            continue
+        hs = [uniq[i - 1] for i in it.get("headline_ids", []) if isinstance(i, int) and 0 < i <= len(uniq)]
+        if not hs:
+            continue  # not anchored on a real headline -> discard
+        it["seed_sources"] = [h["url"] for h in hs]
+        score, scores = rescore(it, pool, [])
+        tid = db.ex("INSERT INTO topics(title,normalized,subject,category,angle,kind,scores_json,score,sensitivity,seed_sources_json,search_query) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (it["title"], normalize(it["title"]), it.get("subject"), it.get("category"), it.get("angle"),
+                     "short" if it.get("format_fit") == "short" else "long", db.jdump(scores), score,
+                     it.get("sensitivity", "low"), db.jdump(hs), it.get("search_query") or it.get("subject")))
+        pool.append(it["title"])
+        ids.append(tid)
+    db.event("info", "research", f"RSS cycle added {len(ids)} candidates from {len(items)} ideas / {len(uniq)} headlines")
+    return ids
+
+
+def _run_cycle_grounded(n: int | None = None) -> list[int]:
     cfg = settings()["research"]
     n = n or cfg["topics_per_cycle"]
     pool = existing_titles()

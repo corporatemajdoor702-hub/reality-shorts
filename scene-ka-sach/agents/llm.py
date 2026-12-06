@@ -110,7 +110,7 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
             last_err = f"HTTP {r.status_code}: {quota_detail(r)}"
             log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
             wait = retry_delay(r)
-            if wait is None or wait > 90 or "PerDay" in last_err:
+            if wait is None or wait > 90 or "PerDay" in last_err or "limit=0" in last_err:
                 break  # daily quota / hard limit: retrying now cannot help
             time.sleep(wait + 1)
             continue

@@ -211,7 +211,11 @@ def upload(video_id: int, publish_at_utc: str | None = None, privacy: str = "pri
         except Exception as e:
             log.warning("%s failed for %s: %s", label, yid, e)
             db.ex("INSERT INTO uploads(video_id,youtube_id,action,ok,detail) VALUES(?,?,?,0,?)", (video_id, yid, label, str(e)[:1000]))
-    verify(video_id)
+    try:
+        verify(video_id)
+    except Exception as e:  # e.g. token has upload-only scope: videos.list -> 403
+        db.ex("INSERT INTO uploads(video_id,youtube_id,action,ok,detail) VALUES(?,?,?,?,?)",
+              (video_id, yid, "verify", 0, f"skipped: {str(e)[:300]} (re-authorise with full scopes to enable)"))
     return yid
 
 

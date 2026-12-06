@@ -147,3 +147,42 @@ Return ONLY JSON:
   "thumbnail_texts": ["2-4 words","2-4 words","2-4 words"],
   "thumbnail_photo_query": "name of the main public figure/show/logo for a licensed photo search"
 }}"""
+
+RSS_RESEARCH_PROMPT = """Today is {today} (IST). Below are REAL news headlines (numbered) from Indian entertainment
+coverage, plus topics we already covered. Propose up to {n} story ideas for SCENE KA SACH. Each idea MUST be
+anchored on one or more of the numbered headlines (cite their numbers) — do not invent events. Evergreen
+career/backstory angles about the people in these headlines are welcome.
+
+HEADLINES:
+{headlines}
+
+ALREADY COVERED (avoid repeats):
+{existing}
+
+Return ONLY a JSON array; each item:
+{{"title":"working title in Hinglish","subject":"main person/show","category":"bollywood|influencer|youtuber|bigg_boss|roadies|reality_tv|controversy|creator_business|internet_culture|rise_and_fall|untold_story",
+  "angle":"one sentence","format_fit":"long|short|both","sensitivity":"low|medium|high","why_now":"...",
+  "headline_ids":[1,2],"search_query":"short news search query to find more coverage of this subject",
+  "scores":{{"audience_interest":0-10,"relevance":0-10,"search_demand":0-10,"originality":0-10,"storytelling":0-10,"source_availability":0-10,"feasibility":0-10}}}}"""
+
+RSS_DOSSIER_PROMPT = """Build a research dossier for:
+TOPIC: {title}
+SUBJECT: {subject}
+ANGLE: {angle}
+FORMAT: {kind} video
+
+You are given SOURCE ARTICLES (numbered, with publisher and URL). Use ONLY facts written in these articles.
+For every claim, give the source number(s) and an EXACT VERBATIM quote (copied character-for-character, 8-40 words)
+from that article that supports it. Our system rejects any claim whose quote is not found in the article text.
+Aim for {min_claims}-{max_claims} claims across: background, career start, turning points, rise, public developments,
+controversies (attributed), documented business facts, current situation.
+
+SOURCES:
+{sources}
+
+Return ONLY JSON:
+{{"summary":"...","claims":[{{"key":"C1","claim":"...","type":"fact|allegation|opinion|speculation","sensitive":true|false,
+   "evidence":[{{"source":1,"quote":"exact words from source 1"}}]}}],
+  "timeline":[{{"date":"YYYY","event":"...","claim_key":"C#"}}],
+  "people":[{{"name":"...","role":"...","public_figure":true|false,"pronunciation":"..."}}],
+  "privacy_flags":[],"open_questions":[]}}"""

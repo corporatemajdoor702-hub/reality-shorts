@@ -14,8 +14,7 @@ on:
         options: [long, short]
         default: long
   push:
-    branches: [claude/scene-ka-sach]   # setup branch: integration check only (no production)
-    paths: [".github/workflows/scene-ka-sach.yml"]
+    branches: [claude/scene-ka-sach]   # setup branch: integration check; commit message [run-autopilot] = full PRIVATE test
 permissions:
   contents: write
 concurrency: scene-ka-sach
@@ -55,7 +54,7 @@ jobs:
         working-directory: scene-ka-sach
         run: python cli.py check-setup
       - name: Autopilot
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
         working-directory: scene-ka-sach
         run: python cli.py autopilot --prefer "${{ github.event.schedule == '17 0 * * 3' && 'short' || inputs.prefer || 'long' }}"
       - name: Save pipeline state
