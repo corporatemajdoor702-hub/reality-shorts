@@ -30,6 +30,8 @@ def main():
     sub.add_parser("youtube-auth", help="authorise the channel (opens browser)")
     sub.add_parser("check-handles")
     sub.add_parser("check-setup", help="verify keys + connectivity for each integration")
+    dg = sub.add_parser("diag-refusal", help="find which prompt part makes the model refuse a topic")
+    dg.add_argument("--topic", type=int)
     p = sub.add_parser("control")
     p.add_argument("action", choices=["pause", "resume", "stop", "clear-stop", "enable-autonomous", "disable-autonomous"])
     p = sub.add_parser("approve", help="human approval for a held video")
@@ -78,6 +80,9 @@ def main():
         for h in settings()["brand"]["handle_candidates"]:
             r = handle_available(h)
             print(f"{h}: {'AVAILABLE (no channel found)' if r else 'TAKEN' if r is False else 'cannot check (set YOUTUBE_API_KEY)'}")
+    elif a.cmd == "diag-refusal":
+        from workflows import diag_refusal
+        diag_refusal.run(a.topic)
     elif a.cmd == "check-setup":
         from workflows.setup_check import run
         run()

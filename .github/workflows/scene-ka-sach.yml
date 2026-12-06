@@ -56,6 +56,11 @@ jobs:
         working-directory: scene-ka-sach
         run: python cli.py check-setup
         continue-on-error: true   # diagnostics only; autopilot reports its own failures
+      - name: Refusal diagnostics
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[diag]')
+        working-directory: scene-ka-sach
+        continue-on-error: true
+        run: python cli.py diag-refusal
       - name: Autopilot
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
         working-directory: scene-ka-sach

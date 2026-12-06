@@ -1,0 +1,36 @@
+"""Find which part of the script prompt triggers a model refusal (PROHIBITED_CONTENT) — prints one line per variant."""
+from __future__ import annotations
+from agents import llm, prompts, factcheck, script_agent
+from database import db
+
+
+def run(topic_id: int | None = None) -> None:
+    t = (db.one("SELECT * FROM topics WHERE id=?", (topic_id,)) if topic_id else
+         db.one("SELECT * FROM topics WHERE hold_reason LIKE 'model refused%' ORDER BY updated_at DESC LIMIT 1"))
+    if not t:
+        print("no refused topic"); return
+    claims = factcheck.verified_claims(t["parent_topic_id"] or t["id"])
+    ctx = "\n".join(f"{c['claim_key']} [{c['claim_type']}/{c['status']}]: {c['claim']}" for c in claims)
+    tw, desc = script_agent.target_words("short")
+    def prompt(claims_txt, title=t["title"]):
+        return prompts.SCRIPT_PROMPT.format(kind="YouTube SHORT (vertical)", title=title, angle=t["angle"],
+                                            target_words=tw, target_desc=desc, structure=prompts.SHORT_STRUCTURE,
+                                            extra="", claims=claims_txt, timeline="(see claims)", openings="(none)")
+    sys_min = "You write short factual Hinglish video scripts. Return only JSON."
+    variants = [("full", prompts.SCRIPT_SYSTEM, prompt(ctx)),
+                ("minimal system", sys_min, prompt(ctx)),
+                ("no claims", prompts.SCRIPT_SYSTEM, prompt("C1 [fact/confirmed]: (placeholder)")),
+                ("neutral title", prompts.SCRIPT_SYSTEM, prompt(ctx, title="Topic"))]
+    for i in range(len(claims)):
+        variants.append((f"claim {claims[i]['claim_key']} only", sys_min,
+                         prompt(f"{claims[i]['claim_key']}: {claims[i]['claim']}")))
+    print(f"topic {t['id']}: {t['title']}")
+    for name, s, p in variants[:14]:
+        try:
+            llm.complete("diag", s, p, want_json=False, max_output_tokens=512)
+            out = "OK"
+        except llm.LLMRefused as e:
+            out = "REFUSED " + str(e)[:80]
+        except Exception as e:
+            out = f"ERR {type(e).__name__}: {str(e)[:80]}"
+        print(f"  {name:28s} {out}")
