@@ -23,4 +23,4 @@ slots:
   - {day: sunday   , kind: short, time: "09:00"}
   - {day: sunday   , kind: long,  time: "12:00"}
   - {day: sunday   , kind: short, time: "18:00"}
-lead_time_hours: 24        # video must be uploaded (scheduled) this long before slot
+lead_time_hours: 2         # upload at least this long before the slot (the daily run ends ~06:15 IST, so the 09:00 Short is reachable)
