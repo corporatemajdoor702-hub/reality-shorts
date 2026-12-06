@@ -169,7 +169,7 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
         body["generationConfig"]["responseMimeType"] = "application/json"
 
     last_err = None
-    fallbacks = [m for m in g.get("fallback_models", []) if m != model] if not grounded else []
+    fallbacks = [m for m in g.get("fallback_models", []) if m != model] if not grounded and not env("SSK_NO_FALLBACK") else []
     for attempt in range(g["max_retries"] + 2 + len(fallbacks)):
         _pace()
         r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=300)
@@ -190,6 +190,12 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
         tin, tout = um.get("promptTokenCount", est_in), um.get("candidatesTokenCount", 0) + um.get("thoughtsTokenCount", 0)
         cost = budget.gemini_cost(tin, tout, grounded)
         budget.record("gemini", task, tin + tout, "tokens", cost, ref)
+        if not j.get("candidates") and fallbacks:
+            # prompt-level block (often a false positive on harmless text): another model may answer
+            log.warning("gemini %s: %s blocked the prompt (%s) — trying %s", task, model,
+                        j.get("promptFeedback", {}).get("blockReason"), fallbacks[0])
+            model = fallbacks.pop(0)
+            continue
         if not j.get("candidates"):
             fb = j.get("promptFeedback", {})
             raise LLMRefused(f"{task}: model returned no answer (blockReason={fb.get('blockReason')}, "

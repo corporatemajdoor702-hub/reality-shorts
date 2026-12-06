@@ -5,6 +5,8 @@ from database import db
 
 
 def run(topic_id: int | None = None) -> None:
+    import os
+    os.environ["SSK_NO_FALLBACK"] = "1"  # test each model on its own
     t = (db.one("SELECT * FROM topics WHERE id=?", (topic_id,)) if topic_id else
          db.one("SELECT * FROM topics WHERE hold_reason LIKE 'model refused%' ORDER BY updated_at DESC LIMIT 1"))
     if not t:
@@ -21,13 +23,17 @@ def run(topic_id: int | None = None) -> None:
                 ("minimal system", sys_min, prompt(ctx)),
                 ("no claims", prompts.SCRIPT_SYSTEM, prompt("C1 [fact/confirmed]: (placeholder)")),
                 ("neutral title", prompts.SCRIPT_SYSTEM, prompt(ctx, title="Topic"))]
+    from core.config import settings
+    for m in settings()["gemini"].get("fallback_models", []):
+        variants.insert(1, (f"full on {m}", prompts.SCRIPT_SYSTEM, prompt(ctx), m))
     for i in range(len(claims)):
         variants.append((f"claim {claims[i]['claim_key']} only", sys_min,
                          prompt(f"{claims[i]['claim_key']}: {claims[i]['claim']}")))
     print(f"topic {t['id']}: {t['title']}")
-    for name, s, p in variants[:14]:
+    variants = [v if len(v) == 4 else (*v, None) for v in variants]
+    for name, s, p, m in variants[:12]:
         try:
-            llm.complete("diag", s, p, want_json=False, max_output_tokens=512)
+            llm.complete("diag", s, p, want_json=False, max_output_tokens=512, model=m)
             out = "OK"
         except llm.LLMRefused as e:
             out = "REFUSED " + str(e)[:80]
