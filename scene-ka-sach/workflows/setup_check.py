@@ -24,7 +24,11 @@ def gemini_probe():
                                         "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": g["tts_voice"]}}}}),
     ]
     for name, model, body in probes:
-        r = request("POST", url.format(model), headers={"x-goog-api-key": k}, json=body, retries=0, timeout=120)
+        try:
+            r = request("POST", url.format(model), headers={"x-goog-api-key": k}, json=body, retries=0, timeout=120)
+        except Exception as e:  # a slow/unreachable probe is reported, never fatal
+            _ok(f"{name} ({model})", False, f"no response: {type(e).__name__}")
+            continue
         _ok(f"{name} ({model})", r.ok, "HTTP 200" if r.ok else f"HTTP {r.status_code}: {quota_detail(r)}")
 
 
