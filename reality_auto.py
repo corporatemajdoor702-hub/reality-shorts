@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -30,18 +31,39 @@ HEADLINES:
 """
 
 
+def fetch_xml(url, tries=3):
+    """Download an RSS feed, waiting and retrying when the site says 'too many requests'."""
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                              "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return ET.fromstring(r.read())
+        except Exception as error:
+            print("Feed problem:", url[:70], error)
+            time.sleep(10 * (attempt + 1))
+    return None
+
+
 def headlines():
-    found = []
+    sources = []
     for q in QUERIES:
-        url = ("https://news.google.com/rss/search?hl=en-IN&gl=IN&ceid=IN:en&q="
-               + urllib.parse.quote(q + " when:2d"))
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            root = ET.fromstring(r.read())
+        quoted = urllib.parse.quote(q)
+        sources.append("https://news.google.com/rss/search?hl=en-IN&gl=IN&ceid=IN:en&q="
+                       + urllib.parse.quote(q + " when:2d"))
+        sources.append(f"https://www.bing.com/news/search?q={quoted}&format=rss&cc=in")
+    found = []
+    for url in sources:
+        root = fetch_xml(url)
+        if root is None:
+            continue
         for item in root.iter("item"):
             title = (item.findtext("title") or "").strip()
             if title and title not in found:
                 found.append(title)
+    if not found:
+        sys.exit("No news source answered. Try again later.")
     return found[:40]
 
 
