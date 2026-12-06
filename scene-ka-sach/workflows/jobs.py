@@ -42,7 +42,12 @@ def produce_next(prefer: str = "long"):
                        "AND created_at >= datetime('now','-3 days') ORDER BY score DESC LIMIT 1", (min_score,)))
         if not t:
             return {"skipped": "no selected topics — run research"}
-        res = pipeline.produce_topic(t["id"])
+        try:
+            res = pipeline.produce_topic(t["id"])
+        except Exception as e:  # e.g. Gemini daily allowance spent during the dossier: stop cleanly, retry next run
+            log.warning("topic %s not produced: %s", t["id"], e)
+            db.ex("UPDATE topics SET status='selected' WHERE id=? AND status='researching'", (t["id"],))
+            return {"skipped": f"topic {t['id']}: {e}"[:400]}
         vids = res.get("videos") or []
         if vids and db.one(f"SELECT 1 FROM videos WHERE id IN ({','.join('?' * len(vids))}) AND stage!='failed'", tuple(vids)):
             return res

@@ -121,7 +121,7 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
             last_err = f"HTTP {r.status_code}: {quota_detail(r)}"
             log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
             wait = retry_delay(r)
-            if ("PerDay" in last_err or "limit=0" in last_err) and fallbacks:
+            if ("PerDay" in last_err or "limit=0" in last_err or r.status_code == 404) and fallbacks:
                 model = fallbacks.pop(0)  # this model's daily allowance is used up: next model
                 log.warning("gemini %s: switching to fallback model %s", task, model)
                 continue
