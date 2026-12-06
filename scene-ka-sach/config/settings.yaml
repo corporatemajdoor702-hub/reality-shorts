@@ -39,6 +39,8 @@ elevenlabs:
     long:  {stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true, speed: 1.0}
     short: {stability: 0.35, similarity_boost: 0.8, style: 0.40, use_speaker_boost: true, speed: 1.08}
 
+visuals:
+  video_broll: true   # 'stock' scenes use licensed Pexels video clips (needs free PEXELS_API_KEY)
 formats:
   long:
     width: 1920

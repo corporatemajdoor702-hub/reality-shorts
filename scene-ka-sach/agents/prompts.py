@@ -108,7 +108,7 @@ PREVIOUS OPENINGS (do NOT start similarly):
 
 Visual types available: title_card, text_reveal, timeline, quote_card (only real attributed quotes from claims),
 stat_card (only documented numbers), photo (licensed photo search query for a public figure/place/logo),
-stock (generic b-roll search query: city, studio, phone screen, crowd), map, split_compare, documentary_bg.
+stock (moving b-roll VIDEO clip; query = 2-4 plain English words that stock sites have, e.g. 'film set lights', 'mumbai traffic night', 'cinema audience', 'phone scrolling social media', 'tv studio camera'; use in about a third of scenes), map, split_compare, documentary_bg.
 
 Return ONLY JSON:
 {{"working_title":"...",

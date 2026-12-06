@@ -82,6 +82,43 @@ def pexels_image(query: str, orientation: str) -> dict | None:
     return None
 
 
+def settings_video_broll() -> bool:
+    from core.config import settings
+    return bool(settings().get("visuals", {}).get("video_broll", True))
+
+
+def pexels_video(query: str, orientation: str, min_seconds: float = 4.0) -> dict | None:
+    """Licensed stock b-roll clip (Pexels License: free to use, no attribution required — we credit anyway)."""
+    key = env("PEXELS_API_KEY")
+    if not key or env("SSK_OFFLINE") == "1" or not query:
+        return None
+    try:
+        r = request("GET", "https://api.pexels.com/videos/search", retries=1, headers={"Authorization": key},
+                    params={"query": query, "orientation": orientation, "per_page": 8, "size": "medium"})
+        for v in r.json().get("videos", []):
+            if v.get("duration", 0) < min_seconds:
+                continue
+            files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
+            short_side = lambda f: min(f["width"], f["height"])
+            good = sorted((f for f in files if short_side(f) >= 1080), key=short_side) or \
+                sorted(files, key=short_side, reverse=True)
+            if not good:
+                continue
+            fp = LIB / f"pexels_v{v['id']}_{good[0]['width']}x{good[0]['height']}.mp4"
+            if not fp.exists():
+                dl = request("GET", good[0]["link"], retries=1, timeout=120)
+                if not dl.ok or len(dl.content) < 50_000:
+                    continue
+                LIB.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(dl.content)
+            who = (v.get("user") or {}).get("name", "")
+            return {"path": fp, "license": "Pexels License", "author": who, "url": v.get("url", ""),
+                    "attribution": f"Video by {who} on Pexels", "video": True}
+    except Exception as e:
+        log.warning("pexels video search failed for %r: %s", query, e)
+    return None
+
+
 # ---------------------------------------------------------------- cards
 class Canvas:
     def __init__(self, w: int, h: int, seed: int):
@@ -287,6 +324,13 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     c = Canvas(W, H, seed=scene.get("n", 0) * 7919)
     text = v.get("text") or scene.get("on_screen_text") or ""
     origin, lic, extra = "generated", "original", {}
+    if vt == "stock" and settings_video_broll():
+        clip = pexels_video(v.get("query", ""), "portrait" if h > w else "landscape")
+        if clip:
+            record_asset(video_id, clip["path"], "video", "pexels", clip["license"], clip["url"], clip["author"],
+                         clip["attribution"])
+            return {"path": str(clip["path"]), "origin": "pexels", "license": clip["license"],
+                    "attribution": clip["attribution"], "video": True}
     if vt in ("photo", "stock"):
         got = commons_image(v.get("query", "")) if vt == "photo" else None
         got = got or pexels_image(v.get("query", ""), "portrait" if h > w else "landscape")

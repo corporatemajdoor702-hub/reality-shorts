@@ -139,8 +139,14 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     n = len(scenes)
     for i, v in enumerate(vis):
         D = slots[i] + (T if i < n - 1 else 0)
-        cmd += ["-loop", "1", "-framerate", str(fps), "-t", f"{D:.3f}", "-i", v["path"]]
-        fl.append(f"[{i}:v]{motion(i, W, H, D, kind)},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{i}]")
+        if v.get("video"):  # stock b-roll clip: loop if shorter than the scene, cover-crop, slight dim for subtitles
+            cmd += ["-stream_loop", "-1", "-t", f"{D:.3f}", "-i", v["path"]]
+            fl.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                      f"eq=brightness=-0.06:saturation=0.9,fps={fps},format=yuv420p,setsar=1,"
+                      f"trim=duration={D:.3f},setpts=PTS-STARTPTS[v{i}]")
+        else:
+            cmd += ["-loop", "1", "-framerate", str(fps), "-t", f"{D:.3f}", "-i", v["path"]]
+            fl.append(f"[{i}:v]{motion(i, W, H, D, kind)},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{i}]")
     cur = "v0"
     for i in range(1, n):
         sec_change = scenes[i].get("section") != scenes[i - 1].get("section")
