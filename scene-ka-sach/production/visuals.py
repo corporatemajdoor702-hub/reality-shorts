@@ -158,8 +158,22 @@ def card_stat(c: Canvas, number: str, label: str):
         c.d.text(((c.w - c.d.textlength(l, font=fl)) // 2, y + c.px(330) + i * lh), l, font=fl, fill=B.WHITE)
 
 
-def card_timeline(c: Canvas, items: list[dict], highlight: int = -1):
-    items = items[:6] or [{"date": "—", "event": ""}]
+def _timeline_item(it) -> dict:
+    """Model output varies: {"date","event"}, {"year","label"}, or plain "2019: event" strings."""
+    if isinstance(it, dict):
+        return {"date": str(it.get("date") or it.get("year") or it.get("when") or ""),
+                "event": str(it.get("event") or it.get("label") or it.get("text") or it.get("what") or "")}
+    t = str(it)
+    for sep in (": ", " - ", " — ", " – "):
+        if sep in t:
+            d, e = t.split(sep, 1)
+            if len(d) <= 16:
+                return {"date": d.strip(), "event": e.strip()}
+    return {"date": "", "event": t}
+
+
+def card_timeline(c: Canvas, items: list, highlight: int = -1):
+    items = [_timeline_item(i) for i in (items or [])][:6] or [{"date": "—", "event": ""}]
     n = len(items)
     if not c.vertical:
         y = c.h // 2
@@ -282,14 +296,32 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
             lic, extra = got["license"], got
         else:
             documentary_bg(c, text or v.get("query", ""))
-    elif vt == "title_card":
+    elif vt not in ("title_card", "text_reveal", "quote_card", "stat_card", "timeline", "map", "split_compare"):
+        documentary_bg(c, text)
+    else:
+        try:
+            _card(c, vt, v, text, scene, context)
+        except Exception as e:  # a malformed visual spec must never kill a render: fall back to a plain card
+            log.warning("scene %s %s card failed (%s) — using text card", scene.get("n"), vt, e)
+            c = Canvas(W, H, seed=scene.get("n", 0) * 7919)
+            card_text_reveal(c, text or scene["narration"][:120])
+    kicker = scene.get("on_screen_text") if vt not in ("title_card", "photo", "stock", "text_reveal") else None
+    img = c.finish(kicker)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, quality=95)
+    record_asset(video_id, out, "image", origin, lic, extra.get("url", ""), extra.get("author", ""), extra.get("attribution", ""))
+    return {"path": str(out), "origin": origin, "license": lic, "attribution": extra.get("attribution", "")}
+
+
+def _card(c, vt, v, text, scene, context):
+    if vt == "title_card":
         card_title(c, text, v.get("sub", ""))
     elif vt == "text_reveal":
         card_text_reveal(c, text or scene["narration"][:120])
     elif vt == "quote_card":
         card_quote(c, v.get("text", ""), v.get("who") or v.get("query", ""))
     elif vt == "stat_card":
-        card_stat(c, v.get("number") or (v.get("items") or [text])[0], v.get("label") or text)
+        card_stat(c, str(v.get("number") or (v.get("items") or [text])[0]), str(v.get("label") or text))
     elif vt == "timeline":
         card_timeline(c, v.get("items") or (context or {}).get("timeline", []))
     elif vt == "map":
@@ -297,11 +329,4 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     elif vt == "split_compare":
         items = v.get("items") or [text, ""]
         card_split(c, str(items[0]), str(items[1] if len(items) > 1 else ""))
-    else:
-        documentary_bg(c, text)
-    kicker = scene.get("on_screen_text") if vt not in ("title_card", "photo", "stock", "text_reveal") else None
-    img = c.finish(kicker)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, quality=95)
-    record_asset(video_id, out, "image", origin, lic, extra.get("url", ""), extra.get("author", ""), extra.get("attribution", ""))
-    return {"path": str(out), "origin": origin, "license": lic, "attribution": extra.get("attribution", "")}
+
