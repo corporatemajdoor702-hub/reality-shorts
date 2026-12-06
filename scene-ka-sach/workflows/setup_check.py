@@ -9,6 +9,25 @@ def _ok(name, good, detail=""):
     print(f"[{'OK ' if good else 'XX '}] {name}{' — ' + detail if detail else ''}")
 
 
+def gemini_probe():
+    """One tiny request per capability the pipeline needs; prints which quota blocks (if any)."""
+    from agents.llm import quota_detail
+    from core.config import settings
+    g = settings()["gemini"]
+    k = env("GEMINI_API_KEY")
+    url = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+    probes = [
+        ("Gemini text", g["model_text"], {"contents": [{"parts": [{"text": "Reply with OK"}]}]}),
+        ("Gemini + Google Search grounding", g["model_research"],
+         {"contents": [{"parts": [{"text": "One headline about Bigg Boss this week. 10 words."}]}], "tools": [{"google_search": {}}]}),
+        ("Gemini TTS", g["model_tts"], {"contents": [{"parts": [{"text": "Namaskar.", "speech_metadata": {"style": "calm"}}]}],
+                                        "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": g["tts_voice"]}}}}),
+    ]
+    for name, model, body in probes:
+        r = request("POST", url.format(model), headers={"x-goog-api-key": k}, json=body, retries=0, timeout=120)
+        _ok(f"{name} ({model})", r.ok, "HTTP 200" if r.ok else f"HTTP {r.status_code}: {quota_detail(r)}")
+
+
 def run():
     _ok("ffmpeg", bool(shutil.which("ffmpeg")), shutil.which("ffmpeg") or "install FFmpeg and add to PATH")
     _ok("fonts", (ROOT / "assets/fonts/Anton-Regular.ttf").exists())
@@ -18,6 +37,8 @@ def run():
         _ok("Gemini API", r.ok, f"HTTP {r.status_code}")
     else:
         _ok("Gemini API", False, "GEMINI_API_KEY missing")
+    if env("GEMINI_API_KEY"):
+        gemini_probe()
     k = env("ELEVENLABS_API_KEY")
     if k:
         r = request("GET", "https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k}, retries=1)

@@ -14,7 +14,7 @@ on:
         options: [long, short]
         default: long
   push:
-    branches: [claude/scene-ka-sach]   # one-time private test run of the setup branch
+    branches: [claude/scene-ka-sach]   # setup branch: integration check only (no production)
     paths: [".github/workflows/scene-ka-sach.yml"]
 permissions:
   contents: write
@@ -51,7 +51,11 @@ jobs:
       - name: Unit tests (safety rules)
         working-directory: scene-ka-sach
         run: SSK_DB= SSK_DATA_ROOT= python -m pytest -q
+      - name: Integration check (one tiny request per service)
+        working-directory: scene-ka-sach
+        run: python cli.py check-setup
       - name: Autopilot
+        if: github.event_name != 'push'
         working-directory: scene-ka-sach
         run: python cli.py autopilot --prefer "${{ github.event.schedule == '17 0 * * 3' && 'short' || inputs.prefer || 'long' }}"
       - name: Save pipeline state

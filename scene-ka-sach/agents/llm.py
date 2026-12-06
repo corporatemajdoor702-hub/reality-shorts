@@ -6,6 +6,7 @@ grounding source URLs so research claims can be traced to real pages.
 from __future__ import annotations
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from core import budget
 from core.config import ROOT, env, settings
@@ -43,6 +44,31 @@ def _extract_json(text: str):
     return json.loads(text[start:end + 1])
 
 
+def quota_detail(r) -> str:
+    """Compact error text incl. which quota was hit (quotaId / quotaMetric / limit)."""
+    try:
+        e = r.json()["error"]
+    except Exception:
+        return r.text[:300]
+    parts = [e.get("message", "")[:160]]
+    for d in e.get("details", []):
+        for v in d.get("violations", []) or []:
+            parts.append(f"[{v.get('quotaId') or v.get('quotaMetric')} limit={v.get('quotaValue', '?')}]")
+    return " ".join(parts)
+
+
+def retry_delay(r) -> float | None:
+    if r.status_code not in (429, 500, 503):
+        return None
+    try:
+        for d in r.json()["error"].get("details", []):
+            if "retryDelay" in d:
+                return float(str(d["retryDelay"]).rstrip("s"))
+    except Exception:
+        pass
+    return 5.0
+
+
 def _resolve(uri: str) -> str:
     """Grounding URIs are redirect links; resolve to the publisher URL."""
     try:
@@ -78,11 +104,15 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
         body["generationConfig"]["responseMimeType"] = "application/json"
 
     last_err = None
-    for attempt in range(g["max_retries"]):
+    for attempt in range(g["max_retries"] + 2):
         r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=180)
         if r.status_code != 200:
-            last_err = f"HTTP {r.status_code}: {r.text[:300]}"
+            last_err = f"HTTP {r.status_code}: {quota_detail(r)}"
             log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
+            wait = retry_delay(r)
+            if wait is None or wait > 90 or "PerDay" in last_err:
+                break  # daily quota / hard limit: retrying now cannot help
+            time.sleep(wait + 1)
             continue
         j = r.json()
         um = j.get("usageMetadata", {})
