@@ -172,7 +172,7 @@ ANGLE: {angle}
 FORMAT: {kind} video
 
 You are given SOURCE ARTICLES (numbered, with publisher and URL). Use ONLY facts written in these articles.
-For every claim, give the source number(s) and an EXACT VERBATIM quote (copied character-for-character, 8-40 words)
+For every claim, cite EVERY source that supports it (aim for 2+ independent sources), each with an EXACT VERBATIM quote (copied character-for-character, 8-40 words)
 from that article that supports it. Our system rejects any claim whose quote is not found in the article text.
 Aim for {min_claims}-{max_claims} claims across: background, career start, turning points, rise, public developments,
 controversies (attributed), documented business facts, current situation.

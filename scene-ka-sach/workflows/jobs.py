@@ -27,7 +27,7 @@ def produce_next(prefer: str = "long"):
     if prefer == "short":
         made = pipeline.produce_pending_shorts(n)
         return {"shorts": made} if made else {"skipped": "no queued Short angles"}
-    for _ in range(3):  # a topic can be rejected/held at fact-check: try the next one
+    for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
         t = db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1")
         if not t:
             return {"skipped": "no selected topics — run research"}

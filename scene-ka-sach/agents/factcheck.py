@@ -58,7 +58,14 @@ def classify(claim: dict, checked_sources: list[dict]) -> str:
         return "allegation_reported" if len(doms) >= cfg["min_sources_confirmed"] else "unverified"
     need = cfg["min_sources_confirmed"] if claim.get("sensitive") else 1
     doms = {d for d in doms if not d.endswith("wikipedia.org")}  # wikipedia = context only, never proof
-    return "confirmed" if len(doms) >= need else "unverified"
+    if len(doms) >= need:
+        return "confirmed"
+    if not claim.get("sensitive") and t == "fact":
+        # corroboration by independent ordinary news sites whose text was verified (never low-trust/social)
+        other = {domain(s["url"]) for s in checked_sources if s["trust"] == "unknown" and s["reachable"] is True}
+        if len(other | doms) >= cfg.get("min_independent_unknown", 2):
+            return "confirmed"
+    return "unverified"
 
 
 def build_dossier(topic_id: int) -> dict:

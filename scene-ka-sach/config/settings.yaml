@@ -59,7 +59,8 @@ research:
   shorts_per_run: 2         # produced per run (spreads YouTube upload quota)
   min_score: 6.5            # out of 10
   dedupe_similarity: 0.72
-  min_sources_confirmed: 2  # independent reputable sources for a sensitive claim
+  min_sources_confirmed: 2  # independent reputable sources for a sensitive claim / allegation
+  min_independent_unknown: 2  # non-sensitive fact: OR this many independent other news sites (verified quotes)
   reputable_domains:
     - thehindu.com
     - indianexpress.com
@@ -83,6 +84,51 @@ research:
     - reuters.com
     - variety.com
     - deadline.com
+    - jagran.com
+    - jagranjosh.com
+    - bhaskar.com
+    - amarujala.com
+    - livehindustan.com
+    - abplive.com
+    - zeenews.india.com
+    - aajtak.in
+    - indiatvnews.com
+    - dnaindia.com
+    - deccanherald.com
+    - tribuneindia.com
+    - telegraphindia.com
+    - outlookindia.com
+    - freepressjournal.in
+    - mid-day.com
+    - financialexpress.com
+    - wionews.com
+    - timesnownews.com
+    - newindianexpress.com
+    - deccanchronicle.com
+    - thehansindia.com
+    - indianexpress.com
+    - storyboard18.com
+    - exchange4media.com
+    - afaqs.com
+    - inc42.com
+    - yourstory.com
+    - entrackr.com
+    - medianama.com
+    - koimoi.com
+    - boxofficeindia.com
+    - rediff.com
+    - businesstoday.in
+    - forbesindia.com
+    - cnbctv18.com
+    - zeebiz.com
+    - navbharattimes.indiatimes.com
+    - m.economictimes.com
+    - hindi.news18.com
+    - lokmat.com
+    - newsbytesapp.com
+    - indiaforums.com
+    - filmibeat.com
+    - sacnilk.com
     - wikipedia.org         # context only; never sole source for a claim
   low_trust_domains: [reddit.com, quora.com, x.com, twitter.com, instagram.com, facebook.com, tiktok.com]
 

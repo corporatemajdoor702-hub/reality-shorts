@@ -67,3 +67,13 @@ def test_title_accuracy_checks():
 def test_subtitle_split():
     parts = script_agent.split_subtitles("Yeh ek lamba sentence hai, jo do hisson mein toot jaana chahiye. Aur yeh teesra.", 30)
     assert all(len(p) <= 30 for p in parts) and len(parts) >= 3
+
+
+def test_corroboration_by_independent_sites():
+    a = {"url": "https://smallnews.in/x", "trust": "unknown", "reachable": True}
+    b = {"url": "https://othernews.com/y", "trust": "unknown", "reachable": True}
+    assert factcheck.classify({"type": "fact"}, [a]) == "unverified"
+    assert factcheck.classify({"type": "fact"}, [a, b]) == "confirmed"
+    assert factcheck.classify({"type": "fact", "sensitive": True}, [a, b]) == "unverified"
+    assert factcheck.classify({"type": "allegation"}, [a, b]) == "unverified"
+    assert factcheck.classify({"type": "fact"}, [a, {"url": "https://smallnews.in/z", "trust": "unknown", "reachable": True}]) == "unverified"
