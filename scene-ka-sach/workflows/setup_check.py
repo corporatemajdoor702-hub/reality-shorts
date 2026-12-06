@@ -74,6 +74,9 @@ def run():
             _ok("ElevenLabs voice", False, "ELEVENLABS_VOICE_ID missing")
     else:
         _ok("ElevenLabs", False, "ELEVENLABS_API_KEY missing")
+    from production import visuals
+    got = visuals.commons_video("film camera")
+    _ok("Commons video b-roll", bool(got), f"{got['path'].name} ({got['license']}, {got['path'].stat().st_size // 1024} KB)" if got else "no clip found")
     k = env("PIXABAY_API_KEY")
     if k:
         r = request("GET", "https://pixabay.com/api/videos/", params={"key": k, "q": "city", "per_page": 3}, retries=1)

@@ -82,6 +82,43 @@ def pexels_image(query: str, orientation: str) -> dict | None:
     return None
 
 
+def commons_video(query: str, min_seconds: float = 4.0) -> dict | None:
+    """Freely-licensed video clip from Wikimedia Commons (no API key). Uses a 480-1080p transcode."""
+    if env("SSK_OFFLINE") == "1" or not query:
+        return None
+    ua = {"User-Agent": "SceneKaSachBot/1.0 (content pipeline)"}
+    try:
+        r = request("GET", "https://commons.wikimedia.org/w/api.php", retries=1, timeout=20, headers=ua, params={
+            "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+            "gsrsearch": f"{query} filetype:video", "gsrlimit": 10, "prop": "videoinfo",
+            "viprop": "url|extmetadata|size|derivatives"})
+        pages = sorted((r.json().get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+        for p in pages:
+            vi = (p.get("videoinfo") or [{}])[0]
+            md = vi.get("extmetadata", {})
+            lic = re.sub("<[^>]+>", "", md.get("LicenseShortName", {}).get("value", ""))
+            if not OK_LICENSES.match(lic) or float(vi.get("duration") or 0) < min_seconds:
+                continue
+            ders = [d for d in vi.get("derivatives", []) if "video" in d.get("type", "") and 480 <= int(d.get("height") or 0) <= 1080]
+            ders.sort(key=lambda d: (-int(d.get("height") or 0), "vp9" not in d.get("type", "")))
+            src = ders[0]["src"] if ders else (vi.get("url") if int(vi.get("height") or 0) >= 480 else None)
+            if not src:
+                continue
+            fp = LIB / f"commons_v{hashlib.md5(src.encode()).hexdigest()[:12]}{Path(src.split('?')[0]).suffix or '.webm'}"
+            if not fp.exists():
+                dl = request("GET", src, retries=1, timeout=180, headers=ua)
+                if not dl.ok or len(dl.content) < 50_000 or len(dl.content) > 150_000_000:
+                    continue
+                LIB.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(dl.content)
+            author = re.sub("<[^>]+>", "", md.get("Artist", {}).get("value", "unknown")).strip()[:80]
+            return {"path": fp, "license": lic, "author": author, "url": vi.get("descriptionurl", src), "video": True,
+                    "attribution": f"{p['title'].replace('File:', '')} by {author}, {lic}, via Wikimedia Commons"}
+    except Exception as e:
+        log.warning("commons video search failed for %r: %s", query, e)
+    return None
+
+
 def pixabay_video(query: str, orientation: str, min_seconds: float = 4.0) -> dict | None:
     """Stock b-roll from Pixabay (Pixabay Content License: free for commercial use incl. YouTube; we credit anyway)."""
     key = env("PIXABAY_API_KEY")
@@ -360,11 +397,13 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     origin, lic, extra = "generated", "original", {}
     if vt == "stock" and settings_video_broll():
         o = "portrait" if h > w else "landscape"
-        clip = pexels_video(v.get("query", ""), o) or pixabay_video(v.get("query", ""), o)
+        q = v.get("query", "")
+        clip = pexels_video(q, o) or pixabay_video(q, o) or commons_video(q)
         if clip:
-            record_asset(video_id, clip["path"], "video", "pixabay" if "pixabay" in str(clip["path"]) else "pexels", clip["license"], clip["url"], clip["author"],
+            src = next((s for s in ("pixabay", "pexels", "commons") if s in clip["path"].name), "stock")
+            record_asset(video_id, clip["path"], "video", src, clip["license"], clip["url"], clip["author"],
                          clip["attribution"])
-            return {"path": str(clip["path"]), "origin": "pixabay" if "pixabay" in str(clip["path"]) else "pexels", "license": clip["license"],
+            return {"path": str(clip["path"]), "origin": src, "license": clip["license"],
                     "attribution": clip["attribution"], "video": True}
     if vt in ("photo", "stock"):
         got = commons_image(v.get("query", "")) if vt == "photo" else None
