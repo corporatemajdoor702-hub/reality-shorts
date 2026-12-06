@@ -34,7 +34,15 @@ def run(topic_id: int | None = None) -> None:
     variants.append(("claims, no keys/tags", prompts.SCRIPT_SYSTEM,
                      prompt("\n".join("- " + l.split(": ", 1)[-1] for l in lines))))
     variants.append(("claims, no ₹", prompts.SCRIPT_SYSTEM, prompt(ctx.replace("₹", "Rs "))))
-    variants.append(("plain request + claims", sys_min, "Write a 300-word Hinglish summary of these facts:\n" + ctx))
+    raw = [(c['claim_key'], c['claim_type'], c['claim']) for c in claims]
+    variants = [("A  'C1: text'", prompts.SCRIPT_SYSTEM, prompt("\n".join(f"{k}: {x}" for k, _, x in raw))),
+                ("B  '- C1: text'", prompts.SCRIPT_SYSTEM, prompt("\n".join(f"- {k}: {x}" for k, _, x in raw))),
+                ("C  'C1 (verified fact): text'", prompts.SCRIPT_SYSTEM,
+                 prompt("\n".join(f"{k} (verified {ty}): {x}" for k, ty, x in raw))),
+                ("D  'C1 | fact | text'", prompts.SCRIPT_SYSTEM, prompt("\n".join(f"{k} | {ty} | {x}" for k, ty, x in raw))),
+                ("E  tagged, long structure", prompts.SCRIPT_SYSTEM, prompt(ctx).replace(prompts.SHORT_STRUCTURE, prompts.LONG_STRUCTURE)),
+                ("F  'C1: text', long", prompts.SCRIPT_SYSTEM,
+                 prompt("\n".join(f"{k}: {x}" for k, _, x in raw)).replace(prompts.SHORT_STRUCTURE, prompts.LONG_STRUCTURE))]
     print(f"topic {t['id']}: {t['title']}")
     variants = [v if len(v) == 4 else (*v, None) for v in variants]
     for name, s, p, m in variants[:14]:
