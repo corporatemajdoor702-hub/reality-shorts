@@ -3,9 +3,9 @@ from core import budget, control
 
 
 def test_budget_guard_blocks_over_cap():
-    budget.record("gemini", "x", 1, "tokens", 1199.0)
+    budget.record("gemini", "x", 1, "tokens", 1799.0)
     with pytest.raises(budget.BudgetExceeded):
-        budget.guard("gemini", 5.0)          # per-service cap 1200
+        budget.guard("gemini", 5.0)          # per-service cap 1800
     budget.guard("elevenlabs", 1.0)          # other service still fine
 
 

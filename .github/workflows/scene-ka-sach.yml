@@ -4,8 +4,7 @@ name: SCENE KA SACH autopilot
 # Until the repo variable SSK_AUTONOMOUS is "1", every video is uploaded PRIVATE for your review.
 on:
   schedule:
-    - cron: "17 0 * * 0"
-    - cron: "17 0 * * 3"
+    - cron: "17 0 * * *"   # daily 05:47 IST: produce long + 2 Shorts, schedule them for the next day's 09:00/12:00/18:00 IST
   workflow_dispatch:
     inputs:
       prefer:
@@ -65,7 +64,7 @@ jobs:
       - name: Autopilot
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
         working-directory: scene-ka-sach
-        run: python cli.py autopilot --prefer "${{ github.event.schedule == '17 0 * * 3' && 'short' || inputs.prefer || 'long' }}"
+        run: python cli.py autopilot --prefer "${{ inputs.prefer || 'long' }}"
       - name: Save pipeline state
         if: always()
         run: bash scene-ka-sach/workflows/ci_state.sh save

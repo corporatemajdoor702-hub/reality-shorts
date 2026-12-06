@@ -1,10 +1,26 @@
-# Weekly calendar (IST). Times are initial defaults; analytics/optimizer.py proposes
-# changes once >= 8 weeks of data exist.
+# Daily calendar (IST), set by the owner 2026-12-06: Short 09:00, long 12:00, Short 18:00 every day.
+# analytics may PROPOSE changes once >= 8 weeks of data exist; it never changes this file itself.
 timezone: Asia/Kolkata
 slots:
-  - {day: monday,    kind: short, time: "18:30"}
-  - {day: tuesday,   kind: long,  time: "19:00"}
-  - {day: wednesday, kind: short, time: "18:30"}
-  - {day: friday,    kind: short, time: "18:30"}
-  - {day: saturday,  kind: short, time: "12:30"}
+  - {day: monday   , kind: short, time: "09:00"}
+  - {day: monday   , kind: long,  time: "12:00"}
+  - {day: monday   , kind: short, time: "18:00"}
+  - {day: tuesday  , kind: short, time: "09:00"}
+  - {day: tuesday  , kind: long,  time: "12:00"}
+  - {day: tuesday  , kind: short, time: "18:00"}
+  - {day: wednesday, kind: short, time: "09:00"}
+  - {day: wednesday, kind: long,  time: "12:00"}
+  - {day: wednesday, kind: short, time: "18:00"}
+  - {day: thursday , kind: short, time: "09:00"}
+  - {day: thursday , kind: long,  time: "12:00"}
+  - {day: thursday , kind: short, time: "18:00"}
+  - {day: friday   , kind: short, time: "09:00"}
+  - {day: friday   , kind: long,  time: "12:00"}
+  - {day: friday   , kind: short, time: "18:00"}
+  - {day: saturday , kind: short, time: "09:00"}
+  - {day: saturday , kind: long,  time: "12:00"}
+  - {day: saturday , kind: short, time: "18:00"}
+  - {day: sunday   , kind: short, time: "09:00"}
+  - {day: sunday   , kind: long,  time: "12:00"}
+  - {day: sunday   , kind: short, time: "18:00"}
 lead_time_hours: 24        # video must be uploaded (scheduled) this long before slot

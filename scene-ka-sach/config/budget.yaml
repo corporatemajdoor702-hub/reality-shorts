@@ -4,8 +4,8 @@ usd_inr: 88.0
 monthly_cap_inr: 4500       # hard stop for metered spend
 warn_at_fraction: 0.8
 per_service_cap_inr:
-  gemini: 1200
-  gemini_tts: 600
+  gemini: 1800              # daily long + 2 Shorts (owner approved daily schedule 2026-12-06)
+  gemini_tts: 900
   elevenlabs: 2400          # subscription is fixed; this caps character overage
   gemini_image: 0           # 0 = disabled until you approve
   claude: 1500              # Anthropic API. Owner said "run now" to the recommended ₹1,500 cap (2026-12-06)
