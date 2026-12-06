@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 
@@ -30,15 +31,35 @@ def get_json(request):
         return json.load(response)
 
 
+def eleven_voice(text, key):
+    """ElevenLabs text-to-speech -> voice.wav (needs ffmpeg)."""
+    voice_id = os.environ.get("ELEVENLABS_VOICE_ID", "").strip() or "JBFqnCBsd6RMkjVDRZzb"
+    request = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128",
+        data=json.dumps({"text": text, "model_id": "eleven_multilingual_v2"}).encode(),
+        headers={"Content-Type": "application/json", "Accept": "audio/mpeg",
+                 "xi-api-key": key})
+    with urllib.request.urlopen(request, timeout=300) as response:
+        mp3 = response.read()
+    with open("voice.mp3", "wb") as f:
+        f.write(mp3)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "voice.mp3",
+                    "-ar", "24000", "-ac", "1", "voice.wav"], check=True)
+    print("Saved voice.wav (ElevenLabs)")
+
+
 def main():
     key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        sys.exit("GEMINI_API_KEY is missing")
+    eleven_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key and not eleven_key:
+        sys.exit("GEMINI_API_KEY or ELEVENLABS_API_KEY is missing")
     with open("script.txt", encoding="utf-8-sig") as f:
         text = narration(f.read())
     if not text:
         sys.exit("script.txt has no narration")
     print(text)
+    if eleven_key:
+        return eleven_voice(text, eleven_key)
     body = {
         "contents": [{"role": "user", "parts": [
             {"text": text, "speech_metadata": {"style": STYLE}}]}],
