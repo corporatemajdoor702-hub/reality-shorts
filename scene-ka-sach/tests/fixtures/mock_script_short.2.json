@@ -1,0 +1,86 @@
+{
+ "working_title": "Revenue vs Profit (DEMO)",
+ "pronunciations": {},
+ "scenes": [
+  {
+   "n": 1,
+   "section": "story",
+   "narration": "4.2 crore rupaye. Sunne mein bada number hai, par yeh profit nahi hai. Demo creator Rohit Kalpanik ki company ka yeh revenue tha.",
+   "claim_refs": [
+    "C8"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "₹4.2 CR",
+    "label": "revenue, FY2024"
+   },
+   "on_screen_text": "",
+   "music_mood": "curious",
+   "sfx": "hit"
+  },
+  {
+   "n": 2,
+   "section": "facts",
+   "narration": "Revenue matlab kitna maal bika. Profit matlab saare kharche, salary, packaging aur ads ke baad kitna bacha.",
+   "claim_refs": [
+    "C8"
+   ],
+   "visual": {
+    "type": "split_compare",
+    "items": [
+     "Revenue: kitna bika",
+     "Profit: kitna bacha"
+    ]
+   },
+   "on_screen_text": "Fark samjho",
+   "music_mood": "neutral",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 3,
+   "section": "facts",
+   "narration": "2023 mein Rohit ne do co-founders ke saath snack brand Chatpata Co. launch kiya tha, apni YouTube fame ke dum par.",
+   "claim_refs": [
+    "C7"
+   ],
+   "visual": {
+    "type": "text_reveal",
+    "text": "2023: Chatpata Co. launch"
+   },
+   "on_screen_text": "Creator brand",
+   "music_mood": "curious",
+   "sfx": "none"
+  },
+  {
+   "n": 4,
+   "section": "twist",
+   "narration": "Lekin company filings mein profit ke numbers humein mile hi nahi. Isliye hum koi andaaza nahi lagayenge, aur aapko bhi headlines dekhkar andaaza nahi lagana chahiye.",
+   "claim_refs": [
+    "C8"
+   ],
+   "visual": {
+    "type": "documentary_bg",
+    "text": "Profit? Data public nahi"
+   },
+   "on_screen_text": "Twist",
+   "music_mood": "tense",
+   "sfx": "riser"
+  },
+  {
+   "n": 5,
+   "section": "closing",
+   "narration": "Agli baar jab koi bole ki creator ne crore kama liye, toh poochiye: revenue ya profit? Yahi hai scene ka sach.",
+   "claim_refs": [
+    "C8"
+   ],
+   "visual": {
+    "type": "title_card",
+    "text": "Revenue ya Profit?",
+    "sub": "DEMO story"
+   },
+   "on_screen_text": "",
+   "music_mood": "uplifting",
+   "sfx": "none"
+  }
+ ]
+}

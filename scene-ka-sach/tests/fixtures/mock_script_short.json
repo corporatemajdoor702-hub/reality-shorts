@@ -1,0 +1,94 @@
+{
+ "working_title": "Hostel Ka Wifi (DEMO)",
+ "scenes": [
+  {
+   "n": 1,
+   "section": "story",
+   "narration": "Ek hostel ka slow wifi, aur do crore views. Yeh demo kahani hai fictional creator Rohit Kalpanik ki.",
+   "claim_refs": [
+    "C4"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "2 CRORE",
+    "label": "views — ek wifi joke par"
+   },
+   "on_screen_text": "",
+   "music_mood": "energetic",
+   "sfx": "hit"
+  },
+  {
+   "n": 2,
+   "section": "story",
+   "narration": "2016 mein Rohit ne hostel room se sketches banana shuru kiya. Tube light ki lighting, phone ka mic, aur roommates actors. Pehle videos par views itne kam the ki ungliyon par gin sakte the.",
+   "claim_refs": [
+    "C2"
+   ],
+   "visual": {
+    "type": "text_reveal",
+    "text": "Hostel room. Tube light. Phone mic."
+   },
+   "on_screen_text": "2016",
+   "music_mood": "curious",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 3,
+   "section": "facts",
+   "narration": "Teen saal tak har hafte ek video. Phir 2019 mein aaya Hostel Ka Wifi, jo har student ki kahani thi. Comments mein log apne hostel ke kisse likhne lage.",
+   "claim_refs": [
+    "C2",
+    "C4"
+   ],
+   "visual": {
+    "type": "timeline",
+    "items": [
+     {
+      "date": "2016",
+      "event": "Pehla sketch"
+     },
+     {
+      "date": "2019",
+      "event": "Hostel Ka Wifi"
+     }
+    ]
+   },
+   "on_screen_text": "Consistency",
+   "music_mood": "curious",
+   "sfx": "none"
+  },
+  {
+   "n": 4,
+   "section": "twist",
+   "narration": "Usi saal August mein channel das lakh subscribers ke paar. Ek relatable joke ne ek hobby ko career bana diya.",
+   "claim_refs": [
+    "C3"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "1M",
+    "label": "subscribers, August 2019"
+   },
+   "on_screen_text": "Twist",
+   "music_mood": "energetic",
+   "sfx": "notification"
+  },
+  {
+   "n": 5,
+   "section": "closing",
+   "narration": "Viral hona luck lagta hai, par uske peeche teen saal ki consistency thi, har hafte ek video, chahe koi dekhe ya na dekhe. Yahi hai scene ka sach.",
+   "claim_refs": [
+    "C2"
+   ],
+   "visual": {
+    "type": "title_card",
+    "text": "Consistency > Luck",
+    "sub": "DEMO story"
+   },
+   "on_screen_text": "",
+   "music_mood": "uplifting",
+   "sfx": "riser"
+  }
+ ],
+ "pronunciations": {}
+}

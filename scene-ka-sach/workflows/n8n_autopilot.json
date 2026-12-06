@@ -1,0 +1,970 @@
+{
+ "name": "SCENE KA SACH — Autopilot",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "10 6 * * *"
+      }
+     ]
+    }
+   },
+   "id": "c7e71689-ed4e-4d97-a604-d919de1d0c8d",
+   "name": "⏰ Analytics sync",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/analytics",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "d2e1be17-d39e-43c3-8e47-0ec52f7a1978",
+   "name": "▶ Analytics sync (analytics)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    200
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "270b4983-cd59-459e-b5d1-86a6fd9bd755",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "855231a2-f5d1-45cf-a3e9-11f42f59b907",
+   "name": "Failed? Analytics sync",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 7 * * *"
+      }
+     ]
+    }
+   },
+   "id": "c9549689-6333-461c-abab-9413bef97edb",
+   "name": "⏰ Research cycle",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    380
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/research",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "49282642-bb6c-4e6d-bf17-66eefbb55879",
+   "name": "▶ Research cycle (research)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    380
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "5a2288b7-26cf-4d0e-9001-e38818a93767",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "e4b8bd78-f17b-4c87-b9ba-ccd2f796c544",
+   "name": "Failed? Research cycle",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    380
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9 * * *"
+      }
+     ]
+    }
+   },
+   "id": "0bbdcfd2-781e-4148-b3ee-3b3236cac7a1",
+   "name": "⏰ Produce AM",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/produce_next",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "2a24a12b-d84e-40b2-a2e8-8b3e12c1f23e",
+   "name": "▶ Produce AM (produce_next)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    560
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "af415240-c849-4d75-a9c1-ca26340b2aad",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "d871526c-3f43-4f8a-91ab-16d543c90252",
+   "name": "Failed? Produce AM",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 14 * * *"
+      }
+     ]
+    }
+   },
+   "id": "6e7b3274-4663-4b7e-88aa-7a4298a58a74",
+   "name": "⏰ Produce PM",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    740
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/produce_next",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "082c5dbd-f605-4777-ba13-0fdb05cecccd",
+   "name": "▶ Produce PM (produce_next)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    740
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "f3f37bb4-bd1b-43ed-ba4e-74d45a4f2ee3",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "34196533-5d8c-4fb1-bd3e-e9667cd22cf5",
+   "name": "Failed? Produce PM",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    740
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "5 * * * *"
+      }
+     ]
+    }
+   },
+   "id": "0aa13538-fdbb-4e7c-a14a-73801862d553",
+   "name": "⏰ Publish due",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    920
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/publish_due",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "578d05e4-bca7-4f63-930a-994ff377826b",
+   "name": "▶ Publish due (publish_due)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    920
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "5774f8a8-0c9b-4ecb-b6af-5165d47fe099",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "76214c1f-7197-42bd-a101-dfa8bcc02410",
+   "name": "Failed? Publish due",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    920
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "20 * * * *"
+      }
+     ]
+    }
+   },
+   "id": "b42ac928-6fb2-4524-89d4-e6d10e08111c",
+   "name": "⏰ Post comments",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    1100
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/post_comments",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "454a40ae-a435-4803-91ae-a8dc467ec616",
+   "name": "▶ Post comments (post_comments)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    1100
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "575440aa-a50d-4845-b915-f3e2299edd89",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "fdb1d543-abf5-44b2-8ec3-68413d11416e",
+   "name": "Failed? Post comments",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    1100
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * 1"
+      }
+     ]
+    }
+   },
+   "id": "3114d266-63c5-4e4f-bdf1-84d5341985a8",
+   "name": "⏰ Weekly report",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    1280
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/weekly_report",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "8ec7d4e8-4ee6-41ad-8563-43db4b02246d",
+   "name": "▶ Weekly report (weekly_report)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    1280
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "b1d41f2c-abe3-4e36-bb94-9f06452d39b9",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "a1dd3aec-d735-4247-bc97-392e9d6249fe",
+   "name": "Failed? Weekly report",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    1280
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 23 * * *"
+      }
+     ]
+    }
+   },
+   "id": "605922d3-ec35-4998-bfb6-2a1b1c1e6fd6",
+   "name": "⏰ Backup",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    200,
+    1460
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.SSK_DASHBOARD_URL || 'http://127.0.0.1:8765' }}/api/run/backup",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "options": {
+     "timeout": 3600000
+    }
+   },
+   "id": "9a6e06b1-a161-4411-b633-172d5c16136b",
+   "name": "▶ Backup (backup)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    1460
+   ],
+   "credentials": {
+    "httpBasicAuth": {
+     "id": "ssk-dashboard",
+     "name": "SCENE KA SACH dashboard"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "e6f202a0-3e7d-4283-8023-14ce22376ac0",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "01af8279-df6e-4bfc-9c3c-b24956fad964",
+   "name": "Failed? Backup",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    720,
+    1460
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "265d086a-b2f8-4bfa-8622-2076b3d91a8c",
+       "name": "alert",
+       "type": "string",
+       "value": "=SCENE KA SACH job failed: {{ JSON.stringify($json) }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "5e208b98-a2a4-407c-a062-e2cd57dcc54c",
+   "name": "Alert: job failed",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    980,
+    800
+   ],
+   "notes": "Connect an Email / Telegram / WhatsApp node here to get failure alerts on your phone."
+  }
+ ],
+ "connections": {
+  "⏰ Analytics sync": {
+   "main": [
+    [
+     {
+      "node": "▶ Analytics sync (analytics)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Analytics sync (analytics)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Analytics sync",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Analytics sync": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Research cycle": {
+   "main": [
+    [
+     {
+      "node": "▶ Research cycle (research)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Research cycle (research)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Research cycle",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Research cycle": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Produce AM": {
+   "main": [
+    [
+     {
+      "node": "▶ Produce AM (produce_next)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Produce AM (produce_next)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Produce AM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Produce AM": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Produce PM": {
+   "main": [
+    [
+     {
+      "node": "▶ Produce PM (produce_next)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Produce PM (produce_next)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Produce PM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Produce PM": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Publish due": {
+   "main": [
+    [
+     {
+      "node": "▶ Publish due (publish_due)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Publish due (publish_due)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Publish due",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Publish due": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Post comments": {
+   "main": [
+    [
+     {
+      "node": "▶ Post comments (post_comments)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Post comments (post_comments)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Post comments",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Post comments": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Weekly report": {
+   "main": [
+    [
+     {
+      "node": "▶ Weekly report (weekly_report)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Weekly report (weekly_report)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Weekly report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Weekly report": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "⏰ Backup": {
+   "main": [
+    [
+     {
+      "node": "▶ Backup (backup)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "▶ Backup (backup)": {
+   "main": [
+    [
+     {
+      "node": "Failed? Backup",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Failed? Backup": {
+   "main": [
+    [
+     {
+      "node": "Alert: job failed",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Asia/Kolkata",
+  "saveManualExecutions": true
+ },
+ "pinData": {},
+ "meta": {
+  "templateCredsSetupCompleted": false
+ },
+ "tags": []
+}

@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""SCENE KA SACH command line.  python cli.py --help"""
+from __future__ import annotations
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from database import db  # noqa: E402
+
+db.init()
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="ssk")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    sub.add_parser("brand", help="generate logo, banner, profile image, intro/outro")
+    sub.add_parser("research", help="run one research cycle (20 topics) and select the best")
+    p = sub.add_parser("produce", help="produce a topic package (long + shorts)")
+    p.add_argument("--topic", type=int)
+    p = sub.add_parser("publish", help="schedule ready videos (gate enforced)")
+    p.add_argument("--private-test", action="store_true", help="upload as PRIVATE for review (no schedule)")
+    sub.add_parser("analytics")
+    sub.add_parser("report")
+    sub.add_parser("backup")
+    sub.add_parser("budget")
+    sub.add_parser("youtube-auth", help="authorise the channel (opens browser)")
+    sub.add_parser("check-handles")
+    sub.add_parser("check-setup", help="verify keys + connectivity for each integration")
+    p = sub.add_parser("control")
+    p.add_argument("action", choices=["pause", "resume", "stop", "clear-stop", "enable-autonomous", "disable-autonomous"])
+    p = sub.add_parser("approve", help="human approval for a held video")
+    p.add_argument("video_id", type=int)
+    p = sub.add_parser("dashboard")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    sub.add_parser("daemon", help="built-in scheduler (alternative to n8n)")
+    p = sub.add_parser("autopilot", help="one unattended cycle (GitHub Actions)")
+    p.add_argument("--prefer", choices=["long", "short"], default="long")
+    a = ap.parse_args()
+
+    from core import budget, control
+    if a.cmd == "status":
+        print(json.dumps({"paused": control.paused(), "emergency_stop": control.emergency(),
+                          "autonomous": control.autonomous_enabled(),
+                          "topics": db.q("SELECT status, COUNT(*) n FROM topics GROUP BY status"),
+                          "videos": db.q("SELECT stage, kind, COUNT(*) n FROM videos GROUP BY stage, kind"),
+                          "budget": budget.report()}, indent=1, ensure_ascii=False))
+    elif a.cmd == "brand":
+        from production.brand_assets import build_all
+        print(build_all())
+    elif a.cmd in ("research", "analytics", "backup"):
+        from workflows import jobs
+        print(json.dumps(jobs.run(a.cmd), indent=1, ensure_ascii=False, default=str))
+    elif a.cmd == "produce":
+        from workflows import jobs, pipeline
+        res = pipeline.produce_topic(a.topic) if a.topic else jobs.run("produce_next")
+        print(json.dumps(res, indent=1, ensure_ascii=False, default=str))
+    elif a.cmd == "publish":
+        from workflows import pipeline
+        print(json.dumps(pipeline.publish_due(private_test=a.private_test), indent=1, ensure_ascii=False))
+    elif a.cmd == "report":
+        from workflows import jobs
+        print(jobs.run("weekly_report"))
+    elif a.cmd == "budget":
+        print(json.dumps(budget.report(), indent=1))
+    elif a.cmd == "youtube-auth":
+        from publishing import youtube
+        youtube.credentials(interactive=True)
+        ch = youtube.channel_info()
+        print("Authorised channel:", ch.get("snippet", {}).get("title"), ch.get("id"))
+    elif a.cmd == "check-handles":
+        from core.config import settings
+        from publishing.youtube import handle_available
+        for h in settings()["brand"]["handle_candidates"]:
+            r = handle_available(h)
+            print(f"{h}: {'AVAILABLE (no channel found)' if r else 'TAKEN' if r is False else 'cannot check (set YOUTUBE_API_KEY)'}")
+    elif a.cmd == "check-setup":
+        from workflows.setup_check import run
+        run()
+    elif a.cmd == "control":
+        m = {"pause": ("paused", "1"), "resume": ("paused", "0"), "stop": ("emergency_stop", "1"),
+             "clear-stop": ("emergency_stop", "0"), "disable-autonomous": ("autonomous_publishing", "0")}
+        if a.action == "enable-autonomous":
+            if control.get("first_test_passed") != "1":
+                sys.exit("Refused: the first private production test has not been marked as passed "
+                         "(dashboard → 'Mark first test passed' after you review the private upload).")
+            control.set("autonomous_publishing", "1")
+            print("Runtime switch ON. Also set publishing.autonomous: true in config/settings.yaml.")
+        else:
+            control.set(*m[a.action])
+            print("ok", a.action)
+    elif a.cmd == "approve":
+        control.set(f"approve:{a.video_id}", "1")
+        print("approved video", a.video_id)
+    elif a.cmd == "dashboard":
+        from dashboard.app import create_app
+        create_app().run(host=a.host, port=a.port)
+    elif a.cmd == "daemon":
+        daemon()
+    elif a.cmd == "autopilot":
+        sys.exit(autopilot(a.prefer))
+
+
+def autopilot(prefer: str) -> int:
+    """research (if needed) -> produce -> upload everything produced this run.
+    Autonomous (SSK_AUTONOMOUS=1): scheduled public releases via publishAt, gate enforced.
+    Otherwise: PRIVATE uploads for review. Video files are not kept between CI runs, so all uploads happen now."""
+    import os
+    from core import control
+    from workflows import jobs, pipeline
+    report = {"autonomous": control.autonomous_enabled()}
+    if control.emergency() or control.paused():
+        report["stopped"] = "paused/emergency stop"
+    else:
+        if prefer == "long":
+            for name in ("analytics", "weekly_report"):
+                report[name] = jobs.run(name)
+            if not db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL"):
+                report["research"] = jobs.run("research")
+        report["produce"] = jobs.produce_next(prefer)
+        try:
+            report["publish"] = pipeline.publish_due(private_test=not report["autonomous"])
+        except Exception as e:  # noqa: BLE001
+            report["publish_error"] = str(e)
+        report["comments"] = jobs.run("post_comments")
+    text = json.dumps(report, indent=1, ensure_ascii=False, default=str)
+    print(text)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("## SCENE KA SACH autopilot\n```json\n" + text[:60000] + "\n```\n")
+    failed = db.q("SELECT id, hold_reason FROM videos WHERE stage='failed' AND created_at >= datetime('now','-3 hours')")
+    return 1 if (failed or "publish_error" in report) else 0
+
+
+def daemon():
+    """Minimal scheduler if you don't run n8n. Times in IST."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from workflows import jobs
+    plan = {"06:10": "analytics", "07:00": "research", "09:00": "produce_next", "14:00": "produce_next",
+            "23:30": "backup"}
+    last = {}
+    print("daemon running (Ctrl+C to stop):", plan, "+ publish_due hourly")
+    while True:
+        now = datetime.now(ZoneInfo("Asia/Kolkata"))
+        hm = now.strftime("%H:%M")
+        key = now.strftime("%Y-%m-%d ") + hm
+        if hm in plan and last.get(hm) != key:
+            last[hm] = key
+            print(now, plan[hm], jobs.run(plan[hm]))
+        if now.minute == 5 and last.get("hourly") != now.strftime("%Y-%m-%d %H"):
+            last["hourly"] = now.strftime("%Y-%m-%d %H")
+            print(now, "publish_due", jobs.run("publish_due"), jobs.run("post_comments"))
+        if now.weekday() == 0 and hm == "08:00" and last.get("weekly") != key:
+            last["weekly"] = key
+            print(now, jobs.run("weekly_report"))
+        time.sleep(20)
+
+
+if __name__ == "__main__":
+    main()

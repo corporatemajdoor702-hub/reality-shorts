@@ -1,0 +1,103 @@
+# SCENE KA SACH — main configuration. Secrets never go here: use .env
+brand:
+  name: "SCENE KA SACH"
+  tagline: "Fame ke peeche ki story. Receipts ke saath."
+  handle_candidates: ["@SceneKaSach", "@SceneKaSachOfficial", "@SceneKaSachHindi", "@SKSReceipts"]
+
+timezone: "Asia/Kolkata"
+
+providers:
+  llm: gemini              # gemini | mock
+  tts: auto                # auto (ElevenLabs if key set, else Gemini TTS) | elevenlabs | gemini | espeak (test only)
+  stock: pexels            # pexels | none
+  images: commons          # commons (Wikimedia, licensed) | none
+  image_gen: none          # gemini_image | none  (paid; off until you approve)
+
+gemini:
+  model_text: "gemini-3.8-flash"
+  model_research: "gemini-3.8-flash"   # Google Search grounding used for research
+  model_tts: "gemini-3.8-flash-tts"
+  tts_voice: "Kore"                    # keep fixed = consistent channel voice
+  tts_style:
+    long: "warm, intelligent Indian documentary storyteller speaking natural Hinglish; calm, clear, measured pauses"
+    short: "energetic Indian storyteller speaking natural Hinglish; punchy, clear, quick pace"
+  temperature: 0.8
+  max_retries: 3
+
+elevenlabs:
+  model_id: "eleven_multilingual_v2"
+  output_format: "mp3_44100_128"
+  # Pick a voice from the ElevenLabs Voice Library (a licensed library voice, NOT a clone
+  # of a real person) and put its ID in .env as ELEVENLABS_VOICE_ID.
+  voice_settings:
+    long:  {stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true, speed: 1.0}
+    short: {stability: 0.35, similarity_boost: 0.8, style: 0.40, use_speaker_boost: true, speed: 1.08}
+
+formats:
+  long:
+    width: 1920
+    height: 1080
+    fps: 30
+    target_minutes: [8, 12]
+    words_per_minute: 150     # Hinglish narration pace
+  short:
+    width: 1080
+    height: 1920
+    fps: 30
+    target_seconds: [40, 60]
+    words_per_minute: 165
+
+audio:
+  target_lufs: -14
+  music_db: -22             # bed level under narration (before ducking)
+
+research:
+  topics_per_cycle: 20
+  produce_per_cycle: 3
+  shorts_per_topic: 4       # independent Short angles generated per long topic
+  shorts_per_run: 2         # produced per run (spreads YouTube upload quota)
+  min_score: 6.5            # out of 10
+  dedupe_similarity: 0.72
+  min_sources_confirmed: 2  # independent reputable sources for a sensitive claim
+  reputable_domains:
+    - thehindu.com
+    - indianexpress.com
+    - hindustantimes.com
+    - timesofindia.indiatimes.com
+    - ndtv.com
+    - indiatoday.in
+    - news18.com
+    - livemint.com
+    - economictimes.indiatimes.com
+    - business-standard.com
+    - moneycontrol.com
+    - filmfare.com
+    - bollywoodhungama.com
+    - pinkvilla.com
+    - scroll.in
+    - theprint.in
+    - firstpost.com
+    - thequint.com
+    - bbc.com
+    - reuters.com
+    - variety.com
+    - deadline.com
+    - wikipedia.org         # context only; never sole source for a claim
+  low_trust_domains: [reddit.com, quora.com, x.com, twitter.com, instagram.com, facebook.com, tiktok.com]
+
+publishing:
+  autonomous: false         # flip ONLY after the first private test passes (Phase N)
+  default_privacy: private
+  category_id: "24"         # Entertainment
+  default_language: "hi"
+  made_for_kids: false
+  contains_synthetic_media: true   # AI narration/visuals -> YouTube altered/synthetic disclosure
+  upload_captions: false     # burned-in subtitles already; captions.insert costs 400 quota units
+  daily_quota_units: 10000
+  quota_reserve: 1500
+
+paths:
+  db: database/ssk.db
+  output: output
+  logs: logs
+  assets: assets

@@ -1,0 +1,118 @@
+"""LLM gateway. Gemini (REST) in production; 'mock' replays JSON fixtures for offline tests.
+
+Every call is budget-guarded and cost-recorded. Grounded calls (Google Search) return the
+grounding source URLs so research claims can be traced to real pages.
+"""
+from __future__ import annotations
+import json
+import re
+from dataclasses import dataclass, field
+from core import budget
+from core.config import ROOT, env, settings
+from core.http import request
+from core.log import get
+
+log = get("llm")
+API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+FIXTURES = ROOT / "tests" / "fixtures"
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+@dataclass
+class LLMResult:
+    data: object
+    text: str
+    in_tokens: int = 0
+    out_tokens: int = 0
+    cost_inr: float = 0.0
+    grounding: list[dict] = field(default_factory=list)  # [{uri,title}]
+
+
+def _extract_json(text: str):
+    text = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    if m:
+        text = m.group(1)
+    start = min([i for i in (text.find("{"), text.find("[")) if i >= 0], default=-1)
+    if start < 0:
+        raise LLMError("no JSON in model output")
+    end = max(text.rfind("}"), text.rfind("]"))
+    return json.loads(text[start:end + 1])
+
+
+def _resolve(uri: str) -> str:
+    """Grounding URIs are redirect links; resolve to the publisher URL."""
+    try:
+        r = request("HEAD", uri, allow_redirects=True, retries=1, timeout=15)
+        return r.url
+    except Exception:
+        return uri
+
+
+def complete(task: str, system: str, prompt: str, *, want_json: bool = True, grounded: bool = False,
+             model: str | None = None, temperature: float | None = None, max_output_tokens: int = 16384,
+             ref: str = "") -> LLMResult:
+    provider = env("SSK_LLM_PROVIDER") or settings()["providers"]["llm"]
+    if provider == "mock":
+        return _mock(task)
+    key = env("GEMINI_API_KEY")
+    if not key:
+        raise LLMError("GEMINI_API_KEY missing (set it in .env or use SSK_LLM_PROVIDER=mock for tests)")
+    g = settings()["gemini"]
+    model = model or (g["model_research"] if grounded else g["model_text"])
+    est_in = (len(system) + len(prompt)) // 3
+    budget.guard("gemini", budget.gemini_cost(est_in, max_output_tokens // 2, grounded))
+
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": temperature if temperature is not None else g["temperature"],
+                             "maxOutputTokens": max_output_tokens},
+    }
+    if grounded:
+        body["tools"] = [{"google_search": {}}]   # JSON mode can't combine with tools; we parse text
+    elif want_json:
+        body["generationConfig"]["responseMimeType"] = "application/json"
+
+    last_err = None
+    for attempt in range(g["max_retries"]):
+        r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=180)
+        if r.status_code != 200:
+            last_err = f"HTTP {r.status_code}: {r.text[:300]}"
+            log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
+            continue
+        j = r.json()
+        um = j.get("usageMetadata", {})
+        tin, tout = um.get("promptTokenCount", est_in), um.get("candidatesTokenCount", 0) + um.get("thoughtsTokenCount", 0)
+        cost = budget.gemini_cost(tin, tout, grounded)
+        budget.record("gemini", task, tin + tout, "tokens", cost, ref)
+        cand = (j.get("candidates") or [{}])[0]
+        text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))
+        gm = cand.get("groundingMetadata", {})
+        grounding = [{"uri": _resolve(c["web"]["uri"]), "title": c["web"].get("title", "")}
+                     for c in gm.get("groundingChunks", []) if "web" in c]
+        try:
+            data = _extract_json(text) if want_json else text
+        except (LLMError, json.JSONDecodeError) as e:
+            last_err = f"bad JSON: {e}"
+            log.warning("gemini %s returned unparsable JSON (attempt %d)", task, attempt + 1)
+            continue
+        return LLMResult(data, text, tin, tout, cost, grounding)
+    raise LLMError(f"{task} failed after retries: {last_err}")
+
+
+_MOCK_CALLS: dict[str, int] = {}
+
+
+def _mock(task: str) -> LLMResult:
+    _MOCK_CALLS[task] = _MOCK_CALLS.get(task, 0) + 1
+    variant = FIXTURES / f"mock_{task}.{_MOCK_CALLS[task]}.json"   # per-call variants, e.g. a 2nd distinct Short
+    f = variant if variant.exists() else FIXTURES / f"mock_{task}.json"
+    if not f.exists():
+        raise LLMError(f"mock fixture missing: {f.name}")
+    data = json.loads(f.read_text(encoding="utf-8"))
+    grounding = data.pop("_grounding", []) if isinstance(data, dict) else []
+    return LLMResult(data, json.dumps(data, ensure_ascii=False), grounding=grounding)

@@ -1,0 +1,54 @@
+"""`python cli.py check-setup` — tests each integration with a real, cheap request and reports status."""
+from __future__ import annotations
+import shutil
+from core.config import ROOT, env
+from core.http import request
+
+
+def _ok(name, good, detail=""):
+    print(f"[{'OK ' if good else 'XX '}] {name}{' — ' + detail if detail else ''}")
+
+
+def run():
+    _ok("ffmpeg", bool(shutil.which("ffmpeg")), shutil.which("ffmpeg") or "install FFmpeg and add to PATH")
+    _ok("fonts", (ROOT / "assets/fonts/Anton-Regular.ttf").exists())
+    k = env("GEMINI_API_KEY")
+    if k:
+        r = request("GET", "https://generativelanguage.googleapis.com/v1beta/models", params={"key": k}, retries=1)
+        _ok("Gemini API", r.ok, f"HTTP {r.status_code}")
+    else:
+        _ok("Gemini API", False, "GEMINI_API_KEY missing")
+    k = env("ELEVENLABS_API_KEY")
+    if k:
+        r = request("GET", "https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k}, retries=1)
+        if r.ok:
+            j = r.json()
+            _ok("ElevenLabs", True, f"plan {j.get('tier')}, chars {j.get('character_count')}/{j.get('character_limit')}")
+        else:
+            _ok("ElevenLabs", False, f"HTTP {r.status_code}")
+        vid = env("ELEVENLABS_VOICE_ID")
+        if vid:
+            r = request("GET", f"https://api.elevenlabs.io/v1/voices/{vid}", headers={"xi-api-key": k}, retries=1)
+            _ok("ElevenLabs voice", r.ok, (r.json().get("name") if r.ok else f"HTTP {r.status_code}"))
+        else:
+            _ok("ElevenLabs voice", False, "ELEVENLABS_VOICE_ID missing")
+    else:
+        _ok("ElevenLabs", False, "ELEVENLABS_API_KEY missing")
+    k = env("PEXELS_API_KEY")
+    if k:
+        r = request("GET", "https://api.pexels.com/v1/search", headers={"Authorization": k}, params={"query": "mumbai", "per_page": 1}, retries=1)
+        _ok("Pexels", r.ok, f"HTTP {r.status_code}")
+    else:
+        _ok("Pexels", False, "PEXELS_API_KEY missing (optional, free)")
+    try:
+        r = request("GET", "https://commons.wikimedia.org/w/api.php", params={"action": "query", "format": "json", "meta": "siteinfo"},
+                    headers={"User-Agent": "SceneKaSachBot/1.0"}, retries=1)
+        _ok("Wikimedia Commons", r.ok)
+    except Exception as e:
+        _ok("Wikimedia Commons", False, str(e)[:80])
+    try:
+        from publishing import youtube
+        ch = youtube.channel_info()
+        _ok("YouTube OAuth", True, f"{ch['snippet']['title']} ({ch['id']})")
+    except Exception as e:
+        _ok("YouTube OAuth", False, str(e)[:120])

@@ -1,0 +1,372 @@
+{
+ "working_title": "Rohit Kalpanik: Hostel se Boardroom tak (DEMO)",
+ "scenes": [
+  {
+   "n": 1,
+   "section": "hook",
+   "narration": "January 2025. Ek joint statement aata hai, aur ek business jhagda chupchaap khatam ho jaata hai. Par is statement ke peeche ek kahani hai jo Bareilly ke ek hostel room se shuru hui thi, ek reality show ke ghar se guzri, aur ek snack company ke boardroom tak pahunchi. Yeh video ek demo hai, aur Rohit Kalpanik ek fictional creator hai jise humne sirf apni system test karne ke liye banaya hai.",
+   "claim_refs": [
+    "C10"
+   ],
+   "visual": {
+    "type": "title_card",
+    "text": "Hostel se Boardroom tak",
+    "sub": "DEMO: fictional test story"
+   },
+   "on_screen_text": "",
+   "music_mood": "tense",
+   "sfx": "hit"
+  },
+  {
+   "n": 2,
+   "section": "intro",
+   "narration": "Toh pehle milte hain Rohit se. Rohit Kalpanik, janm 1996, shehar Bareilly, Uttar Pradesh. Na film family, na koi bada contact, na mehenga camera. Bas ek phone, ek hostel ka kamra, aur ek aadat jo bahut logon mein hoti hai: doston ko hasana. Fark sirf itna tha ki Rohit ne woh hasi record karna shuru kar diya. Aur wahi recording aage chalkar uski poori zindagi ka script ban gayi.",
+   "claim_refs": [
+    "C1"
+   ],
+   "visual": {
+    "type": "map",
+    "text": "Bareilly"
+   },
+   "on_screen_text": "Bareilly, UP",
+   "music_mood": "curious",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 3,
+   "section": "background",
+   "narration": "Bareilly jaise shehron mein career ka matlab aksar ek hi hota tha. Engineering, sarkari naukri, ya family business. YouTube us waqt career nahi, timepass mana jaata tha. Rohit bhi engineering ki padhai kar raha tha, aur hostel mein uski pehchaan ek aise ladke ki thi jo har situation mein comedy dhoondh leta tha. Wifi slow ho, mess ka khana bekaar ho, ya exam kal ho.",
+   "claim_refs": [
+    "C1"
+   ],
+   "visual": {
+    "type": "documentary_bg",
+    "text": "Career ya timepass?"
+   },
+   "on_screen_text": "",
+   "music_mood": "curious",
+   "sfx": "none"
+  },
+  {
+   "n": 4,
+   "section": "career_start",
+   "narration": "March 2016. Rohit apne hostel room se pehla comedy sketch upload karta hai. Lighting ke naam par ek tube light, sound ke naam par phone ka mic, aur actors ke naam par uske roommates. Pehle video par views itne kam the ki gin sakte the. Lekin Rohit ne ek cheez nahi chhodi, aur woh thi consistency. Har hafte ek naya sketch, chahe koi dekhe ya na dekhe.",
+   "claim_refs": [
+    "C2"
+   ],
+   "visual": {
+    "type": "text_reveal",
+    "text": "March 2016: pehla sketch, hostel room se"
+   },
+   "on_screen_text": "Pehla upload",
+   "music_mood": "curious",
+   "sfx": "camera"
+  },
+  {
+   "n": 5,
+   "section": "career_start",
+   "narration": "Shuruaati do saal sabse mushkil hote hain, aur Rohit ke liye bhi the. Doston ne mazaak udaaya, ghar walon ne poocha ki padhai ka kya hoga. Lekin dheere dheere kuch videos share hone lage. College groups mein, WhatsApp forwards mein, aur phir aise logon tak jo Rohit ko jaante bhi nahi the. Yahi woh pal hota hai jab ek hobby chupchaap ek audience ban jaati hai.",
+   "claim_refs": [
+    "C2"
+   ],
+   "visual": {
+    "type": "stock",
+    "query": "student hostel room night laptop"
+   },
+   "on_screen_text": "Hobby se audience",
+   "music_mood": "neutral",
+   "sfx": "none"
+  },
+  {
+   "n": 6,
+   "section": "turning_points",
+   "narration": "2018 mein Rohit ne woh faisla liya jo har creator ki zindagi ka sabse bada risk hota hai. Bareilly chhoda, Mumbai shift hua, aur YouTube ko full-time kaam bana liya. Mumbai mein kiraya, kharche, aur koi fixed salary nahi. Yeh faisla jitna romantic sunta hai, utna hi darawna tha. Kyunki agar channel nahi chalta, toh wapas jaane ka raasta bhi aasaan nahi tha.",
+   "claim_refs": [
+    "C14"
+   ],
+   "visual": {
+    "type": "split_compare",
+    "items": [
+     "Bareilly: hostel, padhai, timepass",
+     "Mumbai: full-time creator, zero salary"
+    ]
+   },
+   "on_screen_text": "2018 ka risk",
+   "music_mood": "tense",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 7,
+   "section": "turning_points",
+   "narration": "Aur phir 2019 mein woh video aaya jisne sab badal diya. Naam tha Hostel Ka Wifi. Ek simple si situation, jo har student ne jhheli hai, par Rohit ne use itne relatable tareeke se dikhaya ki video do crore se zyada views tak pahunch gaya. Comments mein log apne hostel ke kisse likh rahe the. Yeh sirf ek viral video nahi tha, yeh pehchaan thi.",
+   "claim_refs": [
+    "C4"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "2 CRORE+",
+    "label": "views on 'Hostel Ka Wifi' (2019)"
+   },
+   "on_screen_text": "Viral moment",
+   "music_mood": "energetic",
+   "sfx": "hit"
+  },
+  {
+   "n": 8,
+   "section": "rise",
+   "narration": "Usi saal, August 2019 mein, Rohit ka channel das lakh subscribers ke paar chala gaya. Teen saal pehle jo ladka hostel ki tube light mein shoot kar raha tha, ab uske paas ek million logon ki community thi. Brands ke emails aane lage, collaborations ki baatein hone lagi, aur pehli baar YouTube se itni kamai hui ki ghar walon ka sawaal thoda dheema pad gaya.",
+   "claim_refs": [
+    "C3"
+   ],
+   "visual": {
+    "type": "timeline",
+    "items": [
+     {
+      "date": "2016",
+      "event": "Pehla sketch"
+     },
+     {
+      "date": "2018",
+      "event": "Mumbai shift"
+     },
+     {
+      "date": "2019",
+      "event": "1M subscribers"
+     }
+    ]
+   },
+   "on_screen_text": "1 Million",
+   "music_mood": "uplifting",
+   "sfx": "notification"
+  },
+  {
+   "n": 9,
+   "section": "rise",
+   "narration": "Lekin yahan ek cheez samajhni zaroori hai. Million subscribers ka matlab yeh nahi ki aap set ho gaye. Algorithm badalta hai, audience ka mood badalta hai, aur har hafte naye creators aate hain. Rohit ke saamne ab sawaal yeh tha ki is fame ko kaise sambhala jaaye, aur use agle level tak kaise le jaaya jaaye. Jawaab aaya ek reality show ki shakal mein.",
+   "claim_refs": [
+    "C3"
+   ],
+   "visual": {
+    "type": "documentary_bg",
+    "text": "Fame ko sambhalna"
+   },
+   "on_screen_text": "",
+   "music_mood": "neutral",
+   "sfx": "none"
+  },
+  {
+   "n": 10,
+   "section": "developments",
+   "narration": "2021 mein Rohit ek fictional reality show Big House ke chauthe season mein contestant bana. Yahan ek creator ko woh milta hai jo YouTube nahi de sakta: TV ki mass audience. Ghar ke andar Rohit ki comedy, uske jhagde, aur uski dosti, sab kuch crore logon ne dekha. Finale tak pahunchna aasaan nahi tha, aur Rohit second runner-up bankar bahar aaya.",
+   "claim_refs": [
+    "C5"
+   ],
+   "visual": {
+    "type": "title_card",
+    "text": "Big House Season 4",
+    "sub": "Second runner-up, 2021"
+   },
+   "on_screen_text": "Reality show",
+   "music_mood": "energetic",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 11,
+   "section": "developments",
+   "narration": "Show ke baad uski fan following kai guna badh gayi. Par 2022 ke ek interview mein Rohit ne ek line kahi jo bahut kuch batati hai. Unhone kaha, show ne mujhe famous kiya, par thakaa bhi diya. Reality show ka fame tez hota hai, par uska pressure bhi utna hi bhaari hota hai. Har shabd judge hota hai, har reaction ek headline ban sakta hai.",
+   "claim_refs": [
+    "C6"
+   ],
+   "visual": {
+    "type": "quote_card",
+    "text": "Show ne mujhe famous kiya, par thakaa bhi diya.",
+    "who": "Rohit Kalpanik, interview (2022)"
+   },
+   "on_screen_text": "Unke shabd",
+   "music_mood": "somber",
+   "sfx": "none"
+  },
+  {
+   "n": 12,
+   "section": "business",
+   "narration": "Ab aata hai kahani ka sabse interesting mod. 2023 mein Rohit ne do co-founders ke saath ek snack brand launch kiya, naam Chatpata Co. Creator se founder banna aajkal trend hai, lekin har creator brand chal nahi paata. Followers ko video pasand aana ek baat hai, unhe har mahine aapka product khareedne par majboor karna bilkul alag game hai.",
+   "claim_refs": [
+    "C7"
+   ],
+   "visual": {
+    "type": "text_reveal",
+    "text": "2023: Creator se Founder"
+   },
+   "on_screen_text": "Chatpata Co.",
+   "music_mood": "curious",
+   "sfx": "riser"
+  },
+  {
+   "n": 13,
+   "section": "business",
+   "narration": "Aur numbers kya kehte hain? Company filings ke mutabik, Chatpata Co. ne financial year 2024 mein 4.2 crore rupaye ka revenue report kiya. Dhyan dijiye, yeh revenue hai, profit nahi. Revenue ka matlab hai kitna maal bika, profit ka matlab hai saare kharche ke baad kitna bacha. Aur profit ke numbers public filings mein humein nahi mile, toh hum unka andaaza bhi nahi lagayenge.",
+   "claim_refs": [
+    "C8"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "₹4.2 CR",
+    "label": "revenue in FY2024 (company filings) — not profit"
+   },
+   "on_screen_text": "Receipts",
+   "music_mood": "neutral",
+   "sfx": "hit"
+  },
+  {
+   "n": 14,
+   "section": "controversy",
+   "narration": "Lekin 2024 mein kahani mein ek daraar aati hai. Company ke ek purane co-founder ne public aarop lagaya ki unhe company se galat tareeke se nikala gaya. Rohit ne is aarop se saaf inkaar kiya. Yahan humein bahut saaf rehna hoga: yeh ek allegation tha, koi court ka faisla nahi. Dono taraf ki baat reports ke mutabik saamne aayi, aur dono ka apna version tha.",
+   "claim_refs": [
+    "C9"
+   ],
+   "visual": {
+    "type": "split_compare",
+    "items": [
+     "Ex co-founder ka aarop: galat tareeke se nikala gaya",
+     "Rohit ka jawab: aarop se inkaar"
+    ]
+   },
+   "on_screen_text": "Aarop vs Jawab",
+   "music_mood": "tense",
+   "sfx": "whoosh"
+  },
+  {
+   "n": 15,
+   "section": "controversy",
+   "narration": "Social media par is aarop ne bahut tool pakda. Kuch log Rohit ke saath khade the, kuch unke purane partner ke saath. Aur bahut saari baatein aisi bhi chali jinka koi saboot nahi tha. Hum un afwahon ko yahan repeat nahi karenge. Kyunki hamara rule simple hai: jo receipts ke saath saabit nahi hai, woh is channel par fact ki tarah nahi bolega.",
+   "claim_refs": [
+    "C9"
+   ],
+   "visual": {
+    "type": "documentary_bg",
+    "text": "Afwah fact nahi hoti"
+   },
+   "on_screen_text": "Receipts only",
+   "music_mood": "somber",
+   "sfx": "none"
+  },
+  {
+   "n": 16,
+   "section": "controversy",
+   "narration": "January 2025 mein ek joint statement aaya, jiske mutabik yeh dispute court ke bahar settle ho gaya. Settlement ki shartein public nahi ki gayi, aur isliye hum unke baare mein koi andaaza nahi lagayenge. Bas itna kehna sahi hoga ki dono parties ne ek saath aage badhne ka raasta chuna. Business mein kabhi kabhi sabse bada faisla ladai jeetna nahi, ladai khatam karna hota hai.",
+   "claim_refs": [
+    "C10"
+   ],
+   "visual": {
+    "type": "quote_card",
+    "text": "Dispute settled out of court, according to a joint statement.",
+    "who": "Joint statement, January 2025"
+   },
+   "on_screen_text": "Settlement",
+   "music_mood": "neutral",
+   "sfx": "none"
+  },
+  {
+   "n": 17,
+   "section": "current",
+   "narration": "Toh aaj Rohit kahan hain? 2025 mein unhone ek podcast shuru kiya jiska topic hai creators ki failure stories. Shayad yeh unke apne safar ka asar hai. Jis insaan ne viral fame, reality show ka pressure, aur business dispute teeno dekhe hon, uske paas haar ke baare mein baat karne ke liye kaafi kuch hota hai. Aur audience ko bhi aisi imaandaar baatein pasand aati hain.",
+   "claim_refs": [
+    "C11"
+   ],
+   "visual": {
+    "type": "text_reveal",
+    "text": "2025: Failure stories ka podcast"
+   },
+   "on_screen_text": "Aaj kahan hain",
+   "music_mood": "uplifting",
+   "sfx": "notification"
+  },
+  {
+   "n": 18,
+   "section": "current",
+   "narration": "November 2025 tak Rohit ke channel par 31 lakh subscribers the. Lekin ek newspaper interview mein unhone khud maana ki ab woh videos se zyada time business ko dete hain. Yeh shift bahut creators mein dikh rahi hai. Content ab sirf content nahi raha, woh ek launchpad ban gaya hai. Sawaal yeh hai ki kya audience is badlav ke saath chalegi.",
+   "claim_refs": [
+    "C12",
+    "C13"
+   ],
+   "visual": {
+    "type": "stat_card",
+    "number": "3.1M",
+    "label": "subscribers, November 2025"
+   },
+   "on_screen_text": "3.1 Million",
+   "music_mood": "neutral",
+   "sfx": "none"
+  },
+  {
+   "n": 19,
+   "section": "conclusion",
+   "narration": "Rohit ki kahani mein teen sabak chhupe hain. Pehla, consistency talent ko audience tak le jaati hai. Doosra, reality show fame deta hai, par uski keemat bhi hoti hai. Aur teesra, business mein partnership utni hi zaroori hai jitna product. Revenue ke numbers chamakte hain, par andar ke rishte kamzor hon toh sabse achhi company bhi hil jaati hai.",
+   "claim_refs": [
+    "C2",
+    "C6",
+    "C10"
+   ],
+   "visual": {
+    "type": "timeline",
+    "items": [
+     {
+      "date": "2016",
+      "event": "Consistency"
+     },
+     {
+      "date": "2021",
+      "event": "Reality fame"
+     },
+     {
+      "date": "2023",
+      "event": "Business"
+     },
+     {
+      "date": "2025",
+      "event": "Settlement"
+     }
+    ]
+   },
+   "on_screen_text": "Teen sabak",
+   "music_mood": "uplifting",
+   "sfx": "none"
+  },
+  {
+   "n": 20,
+   "section": "conclusion",
+   "narration": "Aur ek baat phir se, kyunki yeh zaroori hai. Rohit Kalpanik ek fictional character hai. Is video ke saare facts aur sources demo data hain, jo sirf yeh test karne ke liye banaye gaye ki hamari research, script, voice aur editing system sahi kaam kar raha hai ya nahi. Asli videos mein har claim ke peeche real, public, reputable sources honge, description mein link ke saath.",
+   "claim_refs": [
+    "C1"
+   ],
+   "visual": {
+    "type": "documentary_bg",
+    "text": "DEMO — fictional story"
+   },
+   "on_screen_text": "Test content",
+   "music_mood": "neutral",
+   "sfx": "none"
+  },
+  {
+   "n": 21,
+   "section": "conclusion",
+   "narration": "Toh yeh tha Scene Ka Sach. Fame ke peeche ki story, receipts ke saath. Agar aapko aisi kahaniyan pasand hain jahan hype kam aur sach zyada ho, toh channel ko subscribe kar lijiye. Aur comments mein bataiye, kis creator ya celebrity ki asli kahani aap agle video mein dekhna chahenge. Milte hain agle scene mein.",
+   "claim_refs": [],
+   "visual": {
+    "type": "title_card",
+    "text": "Scene Ka Sach",
+    "sub": "Fame ke peeche ki story. Receipts ke saath."
+   },
+   "on_screen_text": "",
+   "music_mood": "uplifting",
+   "sfx": "riser"
+  }
+ ],
+ "pronunciations": {
+  "Kalpanik": "Kalpaanik"
+ },
+ "shorts_ideas": [
+  "Hostel Ka Wifi: ek video ne kaise 2 crore views laaye aur career bana diya",
+  "₹4.2 crore revenue ka sach: revenue aur profit mein fark, ek creator brand ki misaal se"
+ ]
+}

@@ -1,0 +1,24 @@
+# All money in INR. Prices change: VERIFY rates against official pricing pages and edit.
+currency: INR
+usd_inr: 88.0
+monthly_cap_inr: 4500       # hard stop for metered spend
+warn_at_fraction: 0.8
+per_service_cap_inr:
+  gemini: 1200
+  gemini_tts: 600
+  elevenlabs: 2400          # subscription is fixed; this caps character overage
+  gemini_image: 0           # 0 = disabled until you approve
+  pexels: 0                 # free API
+  youtube: 0                # free, quota-limited
+rates_usd:
+  # per 1M tokens (Gemini 2.5 Flash list price at time of writing — verify)
+  gemini_input_per_m: 0.30
+  gemini_output_per_m: 2.50
+  gemini_grounding_per_request: 0.035  # beyond free daily grounded prompts — verify
+  # ElevenLabs: subscription plan; we meter characters against plan allowance
+  elevenlabs_plan_chars: 100000        # e.g. Creator plan — set to your plan
+  elevenlabs_overage_per_1k_chars: 0.30
+  gemini_image_per_image: 0.039
+  gemini_tts_per_1k_chars: 0.015      # rough estimate for Gemini TTS audio output — verify
+subscriptions_inr:            # fixed monthly costs, for reporting only
+  elevenlabs: 1950

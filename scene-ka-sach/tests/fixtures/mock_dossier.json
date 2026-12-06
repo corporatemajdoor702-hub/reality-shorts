@@ -1,0 +1,329 @@
+{
+ "summary": "DEMO / FICTIONAL TEST SUBJECT. Rohit Kalpanik is an invented creator used only to test the pipeline.",
+ "claims": [
+  {
+   "key": "C1",
+   "claim": "Rohit Kalpanik (fictional) was born in 1996 in Bareilly, Uttar Pradesh.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c1-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c1-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C2",
+   "claim": "He uploaded his first comedy sketch on YouTube in March 2016 from his hostel room.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c2-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c2-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C3",
+   "claim": "His channel crossed 1 million subscribers in August 2019.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c3-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c3-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C4",
+   "claim": "His 2019 sketch 'Hostel Ka Wifi' crossed 20 million views.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c4-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c4-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C5",
+   "claim": "He was a contestant on the reality show 'Big House Season 4' (fictional) in 2021 and finished as second runner-up.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c5-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c5-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C6",
+   "claim": "In a 2022 interview he said: 'Show ne mujhe famous kiya, par thakaa bhi diya.'",
+   "type": "opinion",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c6-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c6-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C7",
+   "claim": "He launched the snack brand 'Chatpata Co.' (fictional) in 2023 with two co-founders.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c7-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c7-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C8",
+   "claim": "Company filings show Chatpata Co. reported revenue of Rs 4.2 crore in FY2024.",
+   "type": "fact",
+   "sensitive": true,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c8-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c8-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C9",
+   "claim": "A former co-founder alleged in 2024 that he was removed from the company unfairly; Rohit denied the allegation.",
+   "type": "allegation",
+   "sensitive": true,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c9-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c9-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C10",
+   "claim": "The dispute was settled out of court in January 2025, according to a joint statement.",
+   "type": "fact",
+   "sensitive": true,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c10-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c10-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C11",
+   "claim": "In 2025 he started a podcast about failure stories of creators.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c11-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c11-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C12",
+   "claim": "His channel had 3.1 million subscribers as of November 2025.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c12-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c12-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C13",
+   "claim": "He told a newspaper in 2025 that he now spends more time on business than on videos.",
+   "type": "opinion",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c13-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c13-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  },
+  {
+   "key": "C14",
+   "claim": "Rohit moved from Bareilly to Mumbai in 2018 to work full-time on YouTube.",
+   "type": "fact",
+   "sensitive": false,
+   "sources": [
+    {
+     "url": "https://example.org/demo/c14-a",
+     "publisher": "Example Daily (demo)",
+     "date": "2025-01-10",
+     "evidence": "Demo evidence text."
+    },
+    {
+     "url": "https://example.net/demo/c14-b",
+     "publisher": "Example Times (demo)",
+     "date": "2025-01-12",
+     "evidence": "Second demo source."
+    }
+   ]
+  }
+ ],
+ "timeline": [
+  {
+   "date": "2016",
+   "event": "Pehla sketch upload",
+   "claim_key": "C2"
+  },
+  {
+   "date": "2018",
+   "event": "Mumbai shift",
+   "claim_key": "C14"
+  },
+  {
+   "date": "2019",
+   "event": "1M subscribers",
+   "claim_key": "C3"
+  },
+  {
+   "date": "2021",
+   "event": "Big House S4",
+   "claim_key": "C5"
+  },
+  {
+   "date": "2023",
+   "event": "Chatpata Co. launch",
+   "claim_key": "C7"
+  },
+  {
+   "date": "2025",
+   "event": "Settlement + podcast",
+   "claim_key": "C10"
+  }
+ ],
+ "people": [
+  {
+   "name": "Rohit Kalpanik",
+   "role": "creator (fictional)",
+   "public_figure": true,
+   "pronunciation": "Ro-hit Kal-pa-nik"
+  }
+ ],
+ "privacy_flags": [],
+ "open_questions": [
+  "Exact settlement terms are not public."
+ ]
+}
