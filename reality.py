@@ -1,35 +1,65 @@
-"""Make an opinion Short about a reality show from the owner's own notes."""
+"""Fully automatic: find news -> script -> voice -> video -> YouTube upload."""
 import os
 import re
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 
 import make_script
 import make_video
 import make_voice
+import upload
 
-PROMPT = """Write a Hindi YouTube Short (simple spoken Hindi, Devanagari,
-at most 100 words) presenting the channel owner's opinion on a reality show.
-Use ONLY the information in NOTES. Do not add events, names, quotes, rumours
-or claims about anyone's private life or character. Present opinions as
-opinions ("मेरी राय में"). No insults.
+QUERIES = ["Bigg Boss", "MTV Roadies"]
+PROMPT = """Below are recent news headlines about Indian reality shows.
+Pick ONE story and write a Hindi YouTube Short about it (simple spoken
+Hindi, Devanagari, at most 90 words).
+Rules: use ONLY facts stated in the headlines. Say "रिपोर्ट्स के मुताबिक"
+for anything reported. No rumours, no insults, no claims about anyone's
+private life or character, no opinions on real people. If headlines
+disagree or are unclear, keep it general.
 Format, with nothing else:
+शीर्षक: (max 8 words)
 [हुक] ...
-[राय] ...
-[अंत] ... (ask viewers for their view)
+[खबर] ...
+[अंत] ... (ask viewers what they think)
 
-NOTES:
+HEADLINES:
 """
+
+
+def headlines():
+    found = []
+    for q in QUERIES:
+        url = ("https://news.google.com/rss/search?hl=en-IN&gl=IN&ceid=IN:en&q="
+               + urllib.parse.quote(q + " when:2d"))
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            root = ET.fromstring(r.read())
+        for item in root.iter("item"):
+            title = (item.findtext("title") or "").strip()
+            if title and title not in found:
+                found.append(title)
+    return found[:40]
 
 
 def main():
     key = os.environ.get("GEMINI_API_KEY", "").strip()
-    topic = os.environ.get("TOPIC", "").strip()
-    opinion = os.environ.get("OPINION", "").strip()
-    if not key or not topic or not opinion:
-        sys.exit("GEMINI_API_KEY, TOPIC or OPINION is missing")
+    if not key:
+        sys.exit("GEMINI_API_KEY is missing")
+    seen = set()
+    if os.path.exists("done.txt"):
+        seen = {l.strip() for l in open("done.txt", encoding="utf-8")}
+    fresh = [h for h in headlines() if h not in seen]
+    if len(fresh) < 3:
+        print("Not enough new headlines; skipping this run")
+        return
     make_script.PROMPT = PROMPT
-    script = make_script.write_script(f"Topic: {topic}\nMy view: {opinion}", key)
+    script = make_script.write_script("\n".join(fresh[:15]), key)
+    m = re.search(r"शीर्षक:\s*(.+)", script)
+    title = re.sub(r"[{}\\<>]", " ", m.group(1)).strip() if m else "Reality show update"
     with open("script.txt", "w", encoding="utf-8") as f:
         f.write(script)
     make_voice.main()
@@ -37,9 +67,7 @@ def main():
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "csv=p=0", "voice.wav"]))
     make_video.write_captions(make_voice.narration(script), duration)
-    title = re.sub(r"[{}\\\r\n]", " ", topic)
     with open("captions.ass", "a", encoding="utf-8") as f:
-        # {\an8} puts the title at the top; \fs sets its size.
         f.write(f"Dialogue: 1,{make_video.stamp(0)},{make_video.stamp(duration)},"
                 f"Main,{{\\an8\\fs86\\c&H00FFFF&}}{title}\n")
     make_video.ffmpeg(
@@ -48,10 +76,12 @@ def main():
         "-i", "voice.wav", "-vf", "ass=captions.ass", "-c:v", "libx264",
         "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac",
         "-shortest", "video.mp4")
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a", encoding="utf-8") as f:
-            f.write(script)
+    with open("done.txt", "a", encoding="utf-8") as f:
+        f.write("\n".join(fresh[:15]) + "\n")
+    if os.environ.get("ELEVENLABS_FREE") == "1":
+        title = title[:80] + " | elevenlabs.io"  # free plan asks for this credit
+    os.environ["TOPIC"] = title
+    upload.main()
 
 
 if __name__ == "__main__":
