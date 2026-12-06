@@ -15,7 +15,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("SSK_TTS_PROVIDER", "espeak")
     monkeypatch.setenv("SSK_OFFLINE", "1")
     monkeypatch.setenv("SSK_X264_PRESET", os.environ.get("SSK_X264_PRESET", "ultrafast"))
-    for k in ("GEMINI_API_KEY", "ELEVENLABS_API_KEY", "YOUTUBE_API_KEY", "PEXELS_API_KEY"):
+    for k in ("GEMINI_API_KEY", "ELEVENLABS_API_KEY", "YOUTUBE_API_KEY", "PEXELS_API_KEY", "PIXABAY_API_KEY",
+              "ANTHROPIC_API_KEY", "SSK_AUTONOMOUS", "YT_REFRESH_TOKEN", "YT_CLIENT_ID", "YT_CLIENT_SECRET"):
         monkeypatch.delenv(k, raising=False)
     from core.config import settings
     rep = settings()["research"]["reputable_domains"]
