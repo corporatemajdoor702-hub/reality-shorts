@@ -23,6 +23,7 @@ gemini:
     short: "energetic Indian storyteller speaking natural Hinglish; punchy, clear, quick pace"
   temperature: 0.8
   max_retries: 3
+  min_gap_seconds: 13   # free tier: 5 requests/min per model
 
 elevenlabs:
   model_id: "eleven_multilingual_v2"

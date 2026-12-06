@@ -28,7 +28,10 @@ def produce_next(prefer: str = "long"):
         made = pipeline.produce_pending_shorts(n)
         return {"shorts": made} if made else {"skipped": "no queued Short angles"}
     for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
-        t = db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1")
+        # resume a topic whose dossier already passed (e.g. scripting failed last run), else the next selected one
+        t = (db.one("SELECT id FROM topics WHERE status='researched' AND parent_topic_id IS NULL "
+                    "AND updated_at >= datetime('now','-7 days') ORDER BY score DESC LIMIT 1")
+             or db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1"))
         if not t:
             return {"skipped": "no selected topics — run research"}
         res = pipeline.produce_topic(t["id"])

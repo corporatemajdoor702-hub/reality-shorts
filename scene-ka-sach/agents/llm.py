@@ -41,7 +41,12 @@ def _extract_json(text: str):
     if start < 0:
         raise LLMError("no JSON in model output")
     end = max(text.rfind("}"), text.rfind("]"))
-    return json.loads(text[start:end + 1])
+    chunk = text[start:end + 1]
+    try:
+        return json.loads(chunk)
+    except json.JSONDecodeError:
+        # common model slips: raw newlines/tabs inside strings, trailing commas
+        return json.loads(re.sub(r",\s*([}\]])", r"\1", chunk), strict=False)
 
 
 def quota_detail(r) -> str:
@@ -79,7 +84,7 @@ def _resolve(uri: str) -> str:
 
 
 def complete(task: str, system: str, prompt: str, *, want_json: bool = True, grounded: bool = False,
-             model: str | None = None, temperature: float | None = None, max_output_tokens: int = 16384,
+             model: str | None = None, temperature: float | None = None, max_output_tokens: int = 65536,
              ref: str = "") -> LLMResult:
     provider = env("SSK_LLM_PROVIDER") or settings()["providers"]["llm"]
     if provider == "mock":
@@ -105,14 +110,15 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
 
     last_err = None
     for attempt in range(g["max_retries"] + 2):
-        r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=180)
+        _pace()
+        r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=300)
         if r.status_code != 200:
             last_err = f"HTTP {r.status_code}: {quota_detail(r)}"
             log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
             wait = retry_delay(r)
             if wait is None or wait > 90 or "PerDay" in last_err or "limit=0" in last_err:
                 break  # daily quota / hard limit: retrying now cannot help
-            time.sleep(wait + 1)
+            time.sleep(max(wait, 20 if "PerMinute" in last_err else 0) + 1)
             continue
         j = r.json()
         um = j.get("usageMetadata", {})
@@ -128,13 +134,26 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
             data = _extract_json(text) if want_json else text
         except (LLMError, json.JSONDecodeError) as e:
             last_err = f"bad JSON: {e}"
-            log.warning("gemini %s returned unparsable JSON (attempt %d)", task, attempt + 1)
+            log.warning("gemini %s returned unparsable JSON (attempt %d): finish=%s out_tokens=%s len=%d err=%s tail=%r",
+                        task, attempt + 1, cand.get("finishReason"), tout, len(text), str(e)[:120], text[-160:])
+            if cand.get("finishReason") == "MAX_TOKENS":
+                body["generationConfig"]["maxOutputTokens"] = 65536
             continue
         return LLMResult(data, text, tin, tout, cost, grounding)
     raise LLMError(f"{task} failed after retries: {last_err}")
 
 
 _MOCK_CALLS: dict[str, int] = {}
+_LAST_CALL = [0.0]
+
+
+def _pace():
+    """Free tier allows ~5 requests/min per model: keep calls >= SSK_GEMINI_MIN_GAP seconds apart."""
+    gap = float(env("SSK_GEMINI_MIN_GAP") or settings()["gemini"].get("min_gap_seconds", 13))
+    wait = _LAST_CALL[0] + gap - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _LAST_CALL[0] = time.time()
 
 
 def _mock(task: str) -> LLMResult:
