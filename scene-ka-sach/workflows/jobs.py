@@ -27,11 +27,19 @@ def produce_next(prefer: str = "long"):
     if prefer == "short":
         made = pipeline.produce_pending_shorts(n)
         return {"shorts": made} if made else {"skipped": "no queued Short angles"}
+    # a topic whose long video failed (e.g. API hiccup while scripting) goes back to 'researched' for a retry
+    db.ex("UPDATE topics SET status='researched', updated_at=CURRENT_TIMESTAMP WHERE status='scripted' "
+          "AND parent_topic_id IS NULL AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.topic_id=topics.id "
+          "AND v.kind='long' AND v.stage!='failed')")
+    min_score = settings()["research"]["min_score"]
     for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
         # resume a topic whose dossier already passed (e.g. scripting failed last run), else the next selected one
         t = (db.one("SELECT id FROM topics WHERE status='researched' AND parent_topic_id IS NULL "
                     "AND updated_at >= datetime('now','-7 days') ORDER BY score DESC LIMIT 1")
-             or db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1"))
+             or db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1")
+             # selected ones exhausted: next-best fresh candidate from recent research
+             or db.one("SELECT id FROM topics WHERE status='candidate' AND parent_topic_id IS NULL AND score>=? "
+                       "AND created_at >= datetime('now','-3 days') ORDER BY score DESC LIMIT 1", (min_score,)))
         if not t:
             return {"skipped": "no selected topics — run research"}
         res = pipeline.produce_topic(t["id"])
