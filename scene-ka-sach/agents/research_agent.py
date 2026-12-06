@@ -89,6 +89,9 @@ def research_mode() -> str:
     m = settings()["research"].get("mode", "auto")
     if m != "auto":
         return m
+    from agents.llm import provider
+    if provider() == "claude":
+        return "rss"  # news-feed research + verbatim quote checks; Claude needs no search grounding
     until = control.get("grounding_unavailable_until")
     return "rss" if until and until >= date.today().isoformat() else "grounded"
 

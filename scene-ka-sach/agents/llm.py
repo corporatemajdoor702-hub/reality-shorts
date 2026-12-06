@@ -87,12 +87,61 @@ def _resolve(uri: str) -> str:
         return uri
 
 
+def provider() -> str:
+    p = env("SSK_LLM_PROVIDER") or settings()["providers"]["llm"]
+    if p == "auto":
+        return "claude" if env("ANTHROPIC_API_KEY") else "gemini"
+    return p
+
+
+def _claude(task: str, system: str, prompt: str, want_json: bool, ref: str) -> LLMResult:
+    import anthropic
+    c = settings()["claude"]
+    eff = c["effort"].get(task, c["effort"]["default"])
+    est_in = (len(system) + len(prompt)) // 3
+    budget.guard("claude", budget.claude_cost(est_in, 8000))
+    client = anthropic.Anthropic(max_retries=4, timeout=900)
+    if want_json:
+        system = system + "\n\nReply with ONLY the JSON object requested - no prose, no code fences."
+    try:
+        with client.beta.messages.stream(
+            model=c["model"], max_tokens=c["max_tokens"], system=system,
+            messages=[{"role": "user", "content": prompt}],
+            thinking={"type": "adaptive"}, output_config={"effort": eff},
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        ) as stream:
+            msg = stream.get_final_message()
+    except anthropic.RateLimitError as e:
+        raise LLMError(f"{task}: Claude rate limit after retries: {e}") from e
+    except anthropic.APIStatusError as e:
+        raise LLMError(f"{task}: Claude HTTP {e.status_code}: {e.message}") from e
+    except anthropic.APIConnectionError as e:
+        raise LLMError(f"{task}: Claude unreachable: {e}") from e
+    tin, tout = msg.usage.input_tokens, msg.usage.output_tokens
+    cost = budget.claude_cost(tin, tout)
+    budget.record("claude", task, tin + tout, "tokens", cost, ref)
+    if msg.stop_reason == "refusal":
+        cat = getattr(msg.stop_details, "category", None) if msg.stop_details else None
+        raise LLMRefused(f"{task}: Claude declined (category={cat})")
+    if msg.stop_reason == "max_tokens":
+        raise LLMError(f"{task}: Claude output hit max_tokens ({c['max_tokens']})")
+    text = "".join(b.text for b in msg.content if b.type == "text")
+    try:
+        data = _extract_json(text) if want_json else text
+    except (LLMError, json.JSONDecodeError) as e:
+        raise LLMError(f"{task}: Claude returned unparsable JSON: {e}; tail={text[-160:]!r}") from e
+    log.info("claude %s: %d in / %d out tokens, ₹%.2f", task, tin, tout, cost)
+    return LLMResult(data, text, tin, tout, cost)
+
+
 def complete(task: str, system: str, prompt: str, *, want_json: bool = True, grounded: bool = False,
              model: str | None = None, temperature: float | None = None, max_output_tokens: int = 65536,
              ref: str = "") -> LLMResult:
-    provider = env("SSK_LLM_PROVIDER") or settings()["providers"]["llm"]
-    if provider == "mock":
+    prov = provider()
+    if prov == "mock":
         return _mock(task)
+    if prov == "claude" and not grounded:
+        return _claude(task, system, prompt, want_json, ref)
     key = env("GEMINI_API_KEY")
     if not key:
         raise LLMError("GEMINI_API_KEY missing (set it in .env or use SSK_LLM_PROVIDER=mock for tests)")

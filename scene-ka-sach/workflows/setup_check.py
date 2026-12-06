@@ -47,6 +47,17 @@ def run():
         print("     models: " + ", ".join(names))
     if env("GEMINI_API_KEY") and env("SSK_SKIP_PROBES") != "1":
         gemini_probe()  # costs 3 requests of the free-tier daily allowance
+    if env("ANTHROPIC_API_KEY"):
+        try:
+            import anthropic
+            ids = [m.id for m in anthropic.Anthropic(max_retries=1).models.list(limit=20)]
+            from core.config import settings
+            want = settings()["claude"]["model"]
+            _ok("Claude API", want in ids, f"{want} {'available' if want in ids else 'NOT in ' + ', '.join(ids[:8])}")
+        except Exception as e:
+            _ok("Claude API", False, f"{type(e).__name__}: {str(e)[:160]}")
+    else:
+        _ok("Claude API", False, "ANTHROPIC_API_KEY not set (optional — Gemini writes scripts instead)")
     k = env("ELEVENLABS_API_KEY")
     if k:
         r = request("GET", "https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k}, retries=1)

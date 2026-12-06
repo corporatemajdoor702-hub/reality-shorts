@@ -48,6 +48,7 @@ built-in daemon) as the clock.
    python -m pytest -m e2e     # full offline pipeline test (needs espeak-ng for the test voice: winget install espeak-ng)
    ```
 3. **Keys** (`.env`):
+   - **Claude (optional, recommended)**: platform.claude.com → API keys → `ANTHROPIC_API_KEY` (paid, prepaid credits). When set, Claude Opus 5.5 writes research, dossiers, scripts and SEO; Gemini stays for voice (TTS). Approve a monthly cap in `config/budget.yaml` (`claude:`), it starts at 0.
    - **Gemini**: https://aistudio.google.com/apikey → `GEMINI_API_KEY`. Enable billing on the Google Cloud project to
      use grounding beyond the free tier; budget caps in `config/budget.yaml` stop spend.
    - **ElevenLabs**: https://elevenlabs.io → Profile → API key → `ELEVENLABS_API_KEY`. In *Voice Library* pick an
