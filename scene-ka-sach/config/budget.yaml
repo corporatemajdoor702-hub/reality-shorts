@@ -8,7 +8,7 @@ per_service_cap_inr:
   gemini_tts: 600
   elevenlabs: 2400          # subscription is fixed; this caps character overage
   gemini_image: 0           # 0 = disabled until you approve
-  claude: 0                 # Anthropic API (scripts/research). 0 = disabled until you approve a monthly cap
+  claude: 1500              # Anthropic API. Owner said "run now" to the recommended ₹1,500 cap (2026-12-06)
   pexels: 0                 # free API
   youtube: 0                # free, quota-limited
 rates_usd:

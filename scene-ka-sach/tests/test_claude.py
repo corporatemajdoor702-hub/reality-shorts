@@ -29,8 +29,11 @@ def _msg(text, stop="end_turn"):
 
 
 def test_claude_disabled_until_cap_approved(monkeypatch):
+    from core import config
     seen = {}
     _fake(monkeypatch, _msg('{"a": 1}'), seen)
+    b = dict(config.budget()); b["per_service_cap_inr"] = dict(b["per_service_cap_inr"], claude=0)
+    monkeypatch.setattr(budget, "cfg", lambda: b)
     with pytest.raises(budget.BudgetExceeded):
         llm.complete("script_long", "sys", "prompt")
     assert not seen  # no paid call was made
