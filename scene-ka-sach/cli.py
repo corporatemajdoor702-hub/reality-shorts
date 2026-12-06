@@ -125,6 +125,7 @@ def autopilot(prefer: str) -> int:
     from core import control
     from workflows import jobs, pipeline
     report = {"autonomous": control.autonomous_enabled()}
+    started = db.one("SELECT datetime('now') t")["t"]
     if control.emergency() or control.paused():
         report["stopped"] = "paused/emergency stop"
     else:
@@ -145,11 +146,13 @@ def autopilot(prefer: str) -> int:
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
             f.write("## SCENE KA SACH autopilot\n```json\n" + text[:60000] + "\n```\n")
-    failed = db.q("SELECT id, hold_reason FROM videos WHERE stage='failed' AND created_at >= datetime('now','-3 hours')")
+    failed = db.q("SELECT id, hold_reason FROM videos WHERE stage='failed' AND created_at >= ?", (started,))
+    pub_errors = [p for p in report.get("publish") or [] if isinstance(p, dict) and "error" in p]
     errors = [k for k in ("research",) if isinstance(report.get(k), dict) and report[k].get("ok") is False]
     nothing = isinstance(report.get("produce"), dict) and "skipped" in report["produce"] and prefer == "long"
-    if errors or nothing or failed or "publish_error" in report:
-        print(f"::error::autopilot problems: errors={errors} nothing_produced={nothing} failed_videos={len(failed)}")
+    if errors or nothing or failed or pub_errors or "publish_error" in report:
+        print(f"::error::autopilot problems: errors={errors} nothing_produced={nothing} failed_videos={len(failed)} "
+              f"publish_errors={len(pub_errors)}")
         return 1
     return 0
 

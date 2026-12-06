@@ -138,32 +138,43 @@ def produce_pending_shorts(n: int) -> list[int]:
 
 def publish_due(private_test: bool = False) -> list[dict]:
     """Schedule ready videos into calendar slots. Public scheduling only when the gate passes."""
-    from publishing import youtube
     control.check("publishing")
     results = []
     for v in db.q("SELECT * FROM videos WHERE stage IN ('ready','held') AND youtube_id IS NULL ORDER BY id"):
-        target = "private" if private_test else "public"
-        g = gate.evaluate(v["id"], target)
-        if not g["ok"]:
-            results.append({"video": v["id"], "held": g["reasons"]})
+        # rendered files live only for one CI run; a video not uploaded in its own run cannot be uploaded later
+        wd = Path(v["workdir"] or "")
+        if not v["video_path"] or not Path(v["video_path"]).exists() or not (wd / "render.json").exists():
+            db.ex("UPDATE videos SET stage='expired', hold_reason=COALESCE(hold_reason,'')||' | files gone (earlier run)' "
+                  "WHERE id=?", (v["id"],))
             continue
-        if private_test:
-            yid = youtube.upload(v["id"], None, "private")
-            results.append({"video": v["id"], "youtube_id": yid, "privacy": "private"})
-            continue
-        slot = scheduler.next_slot(v["kind"])
-        if not slot:
-            results.append({"video": v["id"], "held": ["no free calendar slot in the next 4 weeks"]})
-            continue
-        yid = youtube.upload(v["id"], slot)
-        db.ex("UPDATE videos SET stage='scheduled' WHERE id=?", (v["id"],))
-        res = {"video": v["id"], "youtube_id": yid, "publish_at": scheduler.to_ist(slot)}
-        if v["kind"] == "short":
-            try:
-                from publishing import instagram
-                res["instagram"] = instagram.queue(v["id"], slot)
-            except Exception as e:  # Instagram trouble must never block YouTube
-                log.warning("instagram queue failed for %s: %s", v["id"], e)
-                res["instagram"] = {"error": str(e)[:300]}
-        results.append(res)
+        try:
+            results.append(_publish_one(v, private_test))
+        except Exception as e:  # one bad video must not stop the others
+            log.exception("publishing video %s failed", v["id"])
+            results.append({"video": v["id"], "error": str(e)[:300]})
     return results
+
+
+def _publish_one(v, private_test: bool) -> dict:
+    from publishing import youtube
+    target = "private" if private_test else "public"
+    g = gate.evaluate(v["id"], target)
+    if not g["ok"]:
+        return {"video": v["id"], "held": g["reasons"]}
+    if private_test:
+        yid = youtube.upload(v["id"], None, "private")
+        return {"video": v["id"], "youtube_id": yid, "privacy": "private"}
+    slot = scheduler.next_slot(v["kind"])
+    if not slot:
+        return {"video": v["id"], "held": ["no free calendar slot in the next 4 weeks"]}
+    yid = youtube.upload(v["id"], slot)
+    db.ex("UPDATE videos SET stage='scheduled' WHERE id=?", (v["id"],))
+    res = {"video": v["id"], "youtube_id": yid, "publish_at": scheduler.to_ist(slot)}
+    if v["kind"] == "short":
+        try:
+            from publishing import instagram
+            res["instagram"] = instagram.queue(v["id"], slot)
+        except Exception as e:  # Instagram trouble must never block YouTube
+            log.warning("instagram queue failed for %s: %s", v["id"], e)
+            res["instagram"] = {"error": str(e)[:300]}
+    return res
