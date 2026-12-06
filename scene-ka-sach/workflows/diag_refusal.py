@@ -9,6 +9,8 @@ def run(topic_id: int | None = None) -> None:
     os.environ["SSK_NO_FALLBACK"] = "1"  # test each model on its own
     t = (db.one("SELECT * FROM topics WHERE id=?", (topic_id,)) if topic_id else
          db.one("SELECT * FROM topics WHERE hold_reason LIKE 'model refused%' ORDER BY updated_at DESC LIMIT 1"))
+    if topic_id is None:
+        t = db.one("SELECT * FROM topics WHERE id=32") or t
     if not t:
         print("no refused topic"); return
     claims = factcheck.verified_claims(t["parent_topic_id"] or t["id"])
@@ -23,15 +25,19 @@ def run(topic_id: int | None = None) -> None:
                 ("minimal system", sys_min, prompt(ctx)),
                 ("no claims", prompts.SCRIPT_SYSTEM, prompt("C1 [fact/confirmed]: (placeholder)")),
                 ("neutral title", prompts.SCRIPT_SYSTEM, prompt(ctx, title="Topic"))]
-    from core.config import settings
-    for m in settings()["gemini"].get("fallback_models", []):
-        variants.insert(1, (f"full on {m}", prompts.SCRIPT_SYSTEM, prompt(ctx), m))
-    for i in range(len(claims)):
-        variants.append((f"claim {claims[i]['claim_key']} only", sys_min,
-                         prompt(f"{claims[i]['claim_key']}: {claims[i]['claim']}")))
+    lines = ctx.splitlines()
+    variants = [("full", prompts.SCRIPT_SYSTEM, prompt(ctx))]
+    for k in (2, 4, 6, 8, 12, 16):
+        if k < len(lines):
+            variants.append((f"first {k} claims", prompts.SCRIPT_SYSTEM, prompt("\n".join(lines[:k]))))
+    variants.append(("last half claims", prompts.SCRIPT_SYSTEM, prompt("\n".join(lines[len(lines) // 2:]))))
+    variants.append(("claims, no keys/tags", prompts.SCRIPT_SYSTEM,
+                     prompt("\n".join("- " + l.split(": ", 1)[-1] for l in lines))))
+    variants.append(("claims, no ₹", prompts.SCRIPT_SYSTEM, prompt(ctx.replace("₹", "Rs "))))
+    variants.append(("plain request + claims", sys_min, "Write a 300-word Hinglish summary of these facts:\n" + ctx))
     print(f"topic {t['id']}: {t['title']}")
     variants = [v if len(v) == 4 else (*v, None) for v in variants]
-    for name, s, p, m in variants[:12]:
+    for name, s, p, m in variants[:14]:
         try:
             llm.complete("diag", s, p, want_json=False, max_output_tokens=512, model=m)
             out = "OK"
