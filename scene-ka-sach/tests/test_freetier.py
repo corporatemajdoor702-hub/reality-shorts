@@ -1,4 +1,6 @@
+import shutil
 import subprocess
+import pytest
 from agents import news
 from voiceovers import tts
 
@@ -24,6 +26,7 @@ def test_bing_link_unwrapped(monkeypatch):
     assert items[0]["title"] == "Big news" and items[0]["publisher"] == "Example Daily"
 
 
+@pytest.mark.skipif(not shutil.which("espeak-ng"), reason="needs espeak-ng")
 def test_split_points_near_real_pauses(tmp_path):
     texts = ["Pehla scene chhota sa hai.", "Doosra scene thoda lamba hai aur isme zyada shabd hain, taaki timing badle.",
              "Teesra scene khatam."]

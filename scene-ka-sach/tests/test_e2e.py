@@ -85,7 +85,8 @@ def test_full_pipeline(monkeypatch, tmp_path):
     assert [x.get("youtube_id") for x in r] == ["FAKEID1", "FAKEID2", "FAKEID3"]
     assert fake.last_body["status"]["privacyStatus"] == "private"
     assert fake.last_body["status"]["containsSyntheticMedia"] is True
-    assert "thumbnails.set" in fake.calls and "playlistItems.insert" in fake.calls and "captions.insert" in fake.calls
+    assert "thumbnails.set" in fake.calls and "playlistItems.insert" in fake.calls
+    assert "captions.insert" not in fake.calls   # off by default (burned-in subs; saves 400 quota units per video)
     # duplicate prevention: second run uploads nothing
     assert pipeline.publish_due(private_test=True) == []
     assert youtube.upload(long_v["id"]) == "FAKEID1"
