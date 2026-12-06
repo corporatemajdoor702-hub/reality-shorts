@@ -105,6 +105,8 @@ def produce_topic(topic_id: int, n_shorts: int | None = None) -> dict:
     out = {"topic": topic_id, "videos": []}
     long_id = produce_video(topic_id, "long")
     out["videos"].append(long_id)
+    if db.one("SELECT stage FROM videos WHERE id=?", (long_id,))["stage"] == "failed":
+        return out  # topic stays 'researched' (retry later) or 'held' (model refused)
     db.ex("UPDATE topics SET status='scripted' WHERE id=?", (topic_id,))
     script_path = db.one("SELECT script_path FROM videos WHERE id=?", (long_id,))["script_path"]
     ideas = json.loads(Path(script_path).read_text(encoding="utf-8")).get("shorts_ideas", []) if script_path else []
