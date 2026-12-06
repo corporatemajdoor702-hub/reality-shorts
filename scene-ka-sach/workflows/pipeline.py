@@ -103,6 +103,12 @@ def produce_topic(topic_id: int, n_shorts: int | None = None) -> dict:
         if res["verdict"] != "ready":
             return {"topic": topic_id, "verdict": res["verdict"], "reason": res["reason"]}
     out = {"topic": topic_id, "videos": []}
+    if db.one("SELECT kind FROM topics WHERE id=?", (topic_id,))["kind"] == "short":
+        vid = produce_video(topic_id, "short")  # downgraded at fact-check: only enough verified facts for a Short
+        out["videos"].append(vid)
+        if db.one("SELECT stage FROM videos WHERE id=?", (vid,))["stage"] != "failed":
+            db.ex("UPDATE topics SET status='scripted' WHERE id=?", (topic_id,))
+        return out
     long_id = produce_video(topic_id, "long")
     out["videos"].append(long_id)
     if db.one("SELECT stage FROM videos WHERE id=?", (long_id,))["stage"] == "failed":
