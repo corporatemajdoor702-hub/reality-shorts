@@ -1,0 +1,117 @@
+"""Named jobs used by the CLI, the dashboard API, n8n and the built-in daemon. One job runs at a time."""
+from __future__ import annotations
+import sqlite3
+import threading
+import traceback
+from datetime import datetime
+from core import control
+from core.config import ROOT, db_path, env
+from core.log import get
+from database import db
+
+log = get("jobs")
+LOCK = threading.Lock()
+BUFFER = {"long": 2, "short": 6}   # keep this many produced-but-unpublished videos ready
+
+
+def research():
+    from workflows import pipeline
+    return pipeline.research_cycle()
+
+
+def produce_next(prefer: str = "long"):
+    """prefer='long': new topic package (long + first Shorts). prefer='short': queued Short angles only."""
+    from core.config import settings
+    from workflows import pipeline
+    n = settings()["research"]["shorts_per_run"]
+    if prefer == "short":
+        made = pipeline.produce_pending_shorts(n)
+        return {"shorts": made} if made else {"skipped": "no queued Short angles"}
+    for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
+        t = db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL ORDER BY score DESC LIMIT 1")
+        if not t:
+            return {"skipped": "no selected topics — run research"}
+        res = pipeline.produce_topic(t["id"])
+        if res.get("videos"):
+            return res
+    return {"skipped": "top topics failed fact-check", "last": res}
+
+
+def publish_due():
+    from workflows import pipeline
+    return pipeline.publish_due(private_test=False)
+
+
+def post_comments():
+    """Post prepared comments on videos that have gone public."""
+    from publishing import youtube
+    done = []
+    for v in db.q("SELECT id FROM videos WHERE stage='scheduled' AND publish_at <= strftime('%Y-%m-%dT%H:%M:%SZ','now')"):
+        try:
+            youtube.post_comment(v["id"])
+            db.ex("UPDATE videos SET stage='published' WHERE id=?", (v["id"],))
+            done.append(v["id"])
+        except Exception as e:
+            log.warning("comment for %s failed: %s", v["id"], e)
+    return {"published": done}
+
+
+def analytics():
+    from analytics import collector
+    return {"rows": collector.sync()}
+
+
+def weekly_report():
+    from analytics import collector
+    return {"report": str(collector.weekly_report())}
+
+
+def backup():
+    dest = ROOT / "backups"
+    dest.mkdir(exist_ok=True)
+    out = dest / f"ssk_{datetime.now().strftime('%Y%m%d_%H%M')}.db"
+    src = sqlite3.connect(db_path())
+    dst = sqlite3.connect(out)
+    src.backup(dst)
+    dst.close()
+    src.close()
+    for old in sorted(dest.glob("ssk_*.db"))[:-14]:
+        old.unlink()
+    res = {"local": str(out)}
+    folder = env("GDRIVE_BACKUP_FOLDER_ID")
+    if folder:
+        try:
+            from googleapiclient.http import MediaFileUpload
+            from publishing.youtube import service
+            drive = service("drive", "v3")
+            f = drive.files().create(body={"name": out.name, "parents": [folder]},
+                                     media_body=MediaFileUpload(str(out)), fields="id").execute()
+            res["drive_file_id"] = f["id"]
+        except Exception as e:
+            res["drive_error"] = str(e)[:200]
+    return res
+
+
+JOBS = {"research": research, "produce_next": produce_next, "publish_due": publish_due, "post_comments": post_comments,
+        "analytics": analytics, "weekly_report": weekly_report, "backup": backup}
+
+
+def run(name: str) -> dict:
+    if name not in JOBS:
+        return {"ok": False, "error": f"unknown job {name}"}
+    if not LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "another job is running"}
+    try:
+        if name not in ("analytics", "weekly_report", "backup"):
+            control.check(name)
+        res = JOBS[name]()
+        db.event("info", "jobs", f"{name} ok: {str(res)[:300]}")
+        return {"ok": True, "result": res}
+    except control.Stopped as e:
+        return {"ok": False, "stopped": str(e)}
+    except Exception as e:
+        db.event("error", "jobs", f"{name} failed: {e}")
+        log.error("job %s failed: %s", name, traceback.format_exc())
+        return {"ok": False, "error": str(e)}
+    finally:
+        LOCK.release()

@@ -1,0 +1,76 @@
+name: SCENE KA SACH autopilot
+# Sun 05:47 IST: research + 1 long (scheduled Tue 19:00) + 2 Shorts (Mon, Wed)
+# Wed 05:47 IST: 2 queued Shorts (Fri, Sat)
+# Until the repo variable SSK_AUTONOMOUS is "1", every video is uploaded PRIVATE for your review.
+on:
+  schedule:
+    - cron: "17 0 * * 0"
+    - cron: "17 0 * * 3"
+  workflow_dispatch:
+    inputs:
+      prefer:
+        description: "long = new topic package, short = queued Shorts"
+        type: choice
+        options: [long, short]
+        default: long
+  push:
+    branches: [claude/scene-ka-sach]   # setup branch: integration check; commit message [run-autopilot] = full PRIVATE test
+permissions:
+  contents: write
+concurrency: scene-ka-sach
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+      ELEVENLABS_FREE: ${{ vars.ELEVENLABS_FREE }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      SSK_AUTONOMOUS: ${{ vars.SSK_AUTONOMOUS }}
+      SSK_DB: ${{ github.workspace }}/.ssk-state/ssk.db
+      SSK_DATA_ROOT: ${{ github.workspace }}/.ssk-state/data
+      SSK_X264_PRESET: medium
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scene-ka-sach/requirements.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q -r scene-ka-sach/requirements.txt
+      - name: Restore pipeline state
+        run: bash scene-ka-sach/workflows/ci_state.sh restore
+      - name: Unit tests (safety rules)
+        working-directory: scene-ka-sach
+        run: SSK_DB= SSK_DATA_ROOT= python -m pytest -q
+      - name: Integration check (one tiny request per service)
+        working-directory: scene-ka-sach
+        run: python cli.py check-setup
+      - name: Autopilot
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
+        working-directory: scene-ka-sach
+        run: python cli.py autopilot --prefer "${{ github.event.schedule == '17 0 * * 3' && 'short' || inputs.prefer || 'long' }}"
+      - name: Save pipeline state
+        if: always()
+        run: bash scene-ka-sach/workflows/ci_state.sh save
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: scene-ka-sach-output
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            .ssk-state/data/output/**/final_*.mp4
+            .ssk-state/data/output/**/script.md
+            .ssk-state/data/output/**/metadata.json
+            .ssk-state/data/output/**/thumbnails/*.jpg
+            .ssk-state/data/research/dossiers/*.md
+            .ssk-state/data/analytics/reports/*.md
+            scene-ka-sach/logs/ssk.log

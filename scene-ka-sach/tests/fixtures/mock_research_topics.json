@@ -1,0 +1,43 @@
+[
+ {
+  "title": "Rohit Kalpanik: Hostel se Reality Show aur Business tak (DEMO)",
+  "subject": "Rohit Kalpanik",
+  "category": "rise_and_fall",
+  "angle": "How a fictional small-town creator turned reality-TV fame into a snack brand — and the dispute that followed.",
+  "format_fit": "both",
+  "sensitivity": "medium",
+  "why_now": "demo",
+  "seed_sources": [
+   "https://example.org/demo/c1-a",
+   "https://example.org/demo/c5-a"
+  ],
+  "scores": {
+   "audience_interest": 8,
+   "relevance": 8,
+   "search_demand": 7,
+   "originality": 8,
+   "storytelling": 9,
+   "source_availability": 8,
+   "feasibility": 9
+  }
+ },
+ {
+  "title": "Demo topic two: Ek viral meme ka business (DEMO)",
+  "subject": "Demo Meme",
+  "category": "internet_culture",
+  "angle": "demo",
+  "format_fit": "short",
+  "sensitivity": "low",
+  "why_now": "demo",
+  "seed_sources": [],
+  "scores": {
+   "audience_interest": 5,
+   "relevance": 5,
+   "search_demand": 5,
+   "originality": 5,
+   "storytelling": 5,
+   "source_availability": 3,
+   "feasibility": 6
+  }
+ }
+]

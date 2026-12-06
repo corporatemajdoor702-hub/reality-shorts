@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCENE KA SACH — Control Room</title>
+<meta http-equiv="refresh" content="60">
+<style>
+:root{--ch:#151923;--ch2:#1f2533;--ch3:#2a3142;--red:#D62839;--wh:#F4F1EA;--gold:#D6A84B;--mut:#9aa0ad;--ok:#3fb27f}
+*{box-sizing:border-box}body{margin:0;background:var(--ch);color:var(--wh);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:3px solid var(--red);background:#10131b}
+h1{font:800 20px/1 system-ui;letter-spacing:.04em;margin:0}h1 b{color:var(--red)}.tag{color:var(--gold);font-size:12px}
+main{padding:20px 24px;display:grid;gap:18px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--ch2);border:1px solid var(--ch3);border-radius:10px;padding:14px 16px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:1000px){.c3,.c4,.c6,.c8{grid-column:span 12}}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);margin:0 0 10px}
+.big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ch3);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--ch3)}
+.pill.ready,.pill.scheduled,.pill.published,.pill.researched,.pill.uploaded{background:#1d3b2f;color:#7fe0b0}
+.pill.held,.pill.failed,.pill.rejected{background:#45202a;color:#ff9aa8}.pill.selected{background:#43391f;color:var(--gold)}
+button{font:700 13px system-ui;border:0;border-radius:6px;padding:8px 12px;cursor:pointer;background:var(--ch3);color:var(--wh)}
+button.red{background:var(--red)}button.gold{background:var(--gold);color:var(--ch)}
+form{display:inline-flex;gap:6px;margin:0 6px 6px 0}input{background:var(--ch);color:var(--wh);border:1px solid var(--ch3);border-radius:6px;padding:7px;width:110px}
+.status{display:flex;gap:10px;margin-left:auto;font-size:12px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
+.small{font-size:12px}a{color:var(--gold)}.hold{color:#ff9aa8;font-size:12px}
+.bar{height:8px;background:var(--ch3);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+</style></head><body>
+<header><h1>SCENE KA <b>SACH</b></h1><span class="tag">Control room</span>
+<div class="status">
+ <span><i class="dot" style="background:{{ 'var(--red)' if s.emergency else ('var(--gold)' if s.paused else 'var(--ok)') }}"></i>{{ 'EMERGENCY STOP' if s.emergency else ('Paused' if s.paused else 'Running') }}</span>
+ <span><i class="dot" style="background:{{ 'var(--ok)' if s.autonomous else 'var(--mut)' }}"></i>Autonomous publishing {{ 'ON' if s.autonomous else 'OFF' }}</span>
+</div></header>
+<main>
+<section class="card c12"><h2>Controls</h2>
+ {% if s.paused %}<form method="post" action="/control/resume"><input type="hidden" name="csrf" value="{{csrf}}"><button class="gold">Resume automation</button></form>
+ {% else %}<form method="post" action="/control/pause"><input type="hidden" name="csrf" value="{{csrf}}"><button>Pause automation</button></form>{% endif %}
+ <form method="post" action="/control/stop"><input type="hidden" name="csrf" value="{{csrf}}"><button class="red">EMERGENCY STOP</button></form>
+ {% if s.emergency %}<form method="post" action="/control/clear-stop"><input type="hidden" name="csrf" value="{{csrf}}"><input name="confirm" placeholder="type CLEAR"><button>Clear stop</button></form>{% endif %}
+ {% for j in ['research','produce_next','publish_due','analytics','weekly_report','backup'] %}
+ <form method="post" action="/control/run-{{j}}"><input type="hidden" name="csrf" value="{{csrf}}"><button>Run {{j.replace('_',' ')}}</button></form>{% endfor %}
+ <div class="small mut" style="margin-top:8px">
+ {% if not s.first_test_passed %}<form method="post" action="/control/first-test-passed"><input type="hidden" name="csrf" value="{{csrf}}"><input name="confirm" placeholder="type REVIEWED"><button>Mark first private test passed</button></form>
+ {% elif not s.autonomous_runtime %}<form method="post" action="/control/autonomous-on"><input type="hidden" name="csrf" value="{{csrf}}"><input name="confirm" placeholder="type PUBLISH"><button class="gold">Enable autonomous publishing</button></form>
+ {% else %}<form method="post" action="/control/autonomous-off"><input type="hidden" name="csrf" value="{{csrf}}"><button>Disable autonomous publishing</button></form>{% endif %}
+ Autonomous publishing needs: first test reviewed → runtime switch → <code>publishing.autonomous: true</code> in settings.yaml.</div>
+</section>
+
+<section class="card c3"><h2>Spend this month</h2>
+ <div class="big">₹{{ '%.0f'|format(s.budget.total_inr) }}</div>
+ <div class="mut small">metered ₹{{ '%.2f'|format(s.budget.metered_inr) }} + subscriptions ₹{{ s.budget.subscriptions_inr.values()|sum }} · cap ₹{{ s.budget.cap_inr }}</div>
+ <div class="bar" style="margin-top:8px"><i style="width:{{ [100, (s.budget.metered_inr / s.budget.cap_inr * 100)|round]|min }}%"></i></div>
+ <table style="margin-top:8px">{% for r in s.budget.by_service %}<tr><td>{{r.service}}</td><td class="n">{{ '%.0f'|format(r.units) }} {{r.unit_name}}</td><td class="n">₹{{ '%.2f'|format(r.cost) }}</td></tr>{% endfor %}</table>
+</section>
+<section class="card c3"><h2>Pipeline</h2>
+ <table>{% for r in s.stage_counts %}<tr><td><span class="pill {{r.stage}}">{{r.stage}}</span></td><td class="n">{{r.n}}</td></tr>{% else %}<tr><td class="mut">No videos yet</td></tr>{% endfor %}</table>
+ <h2 style="margin-top:12px">Topics</h2>
+ <table>{% for r in s.topic_counts %}<tr><td><span class="pill {{r.status}}">{{r.status}}</span></td><td class="n">{{r.n}}</td></tr>{% else %}<tr><td class="mut">No topics yet</td></tr>{% endfor %}</table>
+</section>
+<section class="card c3"><h2>Monthly production</h2>
+ <table><tr><th>Month</th><th>Kind</th><th class="n">Made</th><th class="n">Ready+</th></tr>
+ {% for r in s.monthly %}<tr><td>{{r.month}}</td><td>{{r.kind}}</td><td class="n">{{r.n}}</td><td class="n">{{r.done}}</td></tr>{% else %}<tr><td colspan=4 class="mut">—</td></tr>{% endfor %}</table>
+</section>
+<section class="card c3"><h2>YouTube quota (Pacific day)</h2>
+ {% for q in s.quota %}<div>{{q.day}}: <b>{{q.units}}</b> / 10,000 units</div>{% else %}<div class="mut">No calls yet</div>{% endfor %}
+</section>
+
+<section class="card c8"><h2>Videos</h2>
+<table><tr><th>#</th><th>Topic</th><th>Kind</th><th>Stage</th><th class="n">Dur</th><th>Publish (IST)</th><th>Link / hold reason</th><th></th></tr>
+{% for v in s.videos %}<tr><td>{{v.id}}</td><td>{{v.title[:60]}}</td><td>{{v.kind}}</td><td><span class="pill {{v.stage}}">{{v.stage}}</span></td>
+<td class="n">{{ '%d:%02d'|format((v.duration_s or 0)//60, (v.duration_s or 0)%60) }}</td><td class="small">{{v.publish_ist}}</td>
+<td class="small">{% if v.youtube_id %}<a href="https://youtu.be/{{v.youtube_id}}" target="_blank">youtu.be/{{v.youtube_id}}</a>{% endif %}
+{% if v.hold_reason %}<div class="hold">{{v.hold_reason[:220]}}</div>{% endif %}</td>
+<td>{% if v.stage=='held' %}<form method="post" action="/control/approve-{{v.id}}"><input type="hidden" name="csrf" value="{{csrf}}"><button title="Human approval overrides sensitivity hold only">Approve</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan=8 class="mut">No videos yet — run research, then produce.</td></tr>{% endfor %}</table></section>
+
+<section class="card c4"><h2>Upcoming schedule</h2>
+ <table>{% for v in s.upcoming %}<tr><td>{{v.publish_ist}}</td><td>{{v.kind}}</td><td>{{v.title[:40]}}</td></tr>{% else %}<tr><td class="mut">Nothing scheduled</td></tr>{% endfor %}</table>
+ <h2 style="margin-top:14px">Published / uploaded</h2>
+ <table>{% for v in s.published %}<tr><td><a href="https://youtu.be/{{v.youtube_id}}" target="_blank">{{v.title[:42]}}</a></td><td>{{v.kind}}</td></tr>{% else %}<tr><td class="mut">None yet</td></tr>{% endfor %}</table>
+</section>
+
+<section class="card c6"><h2>Topic queue</h2>
+<table><tr><th>#</th><th>Title</th><th>Category</th><th class="n">Score</th><th>Status</th></tr>
+{% for t in s.topics %}<tr><td>{{t.id}}</td><td>{{t.title[:70]}}{% if t.hold_reason %}<div class="hold">{{t.hold_reason[:140]}}</div>{% endif %}</td><td class="small">{{t.category}}</td><td class="n">{{t.score}}</td><td><span class="pill {{t.status}}">{{t.status}}</span></td></tr>
+{% else %}<tr><td colspan=5 class="mut">Empty</td></tr>{% endfor %}</table></section>
+
+<section class="card c6"><h2>Channel performance (28 days)</h2>
+<table><tr><th>Video</th><th>Kind</th><th class="n">Views</th><th class="n">Avg %</th><th class="n">CTR</th><th class="n">Subs</th></tr>
+{% for p in s.perf %}<tr><td>{{p.title[:48]}}</td><td>{{p.kind}}</td><td class="n">{{p.views}}</td><td class="n">{{ '%.0f'|format(p.pct or 0) }}%</td><td class="n">{{ '%.1f%%'|format(p.ctr) if p.ctr is not none else 'n/a' }}</td><td class="n">{{p.subs}}</td></tr>
+{% else %}<tr><td colspan=6 class="mut">No analytics yet</td></tr>{% endfor %}</table>
+<h2 style="margin-top:14px">Recent events</h2>
+<table>{% for e in s.events %}<tr><td class="small mut">{{e.ts}}</td><td><span class="pill {{ 'failed' if e.level=='error' else ('held' if e.level=='warn' else '') }}">{{e.level}}</span></td><td class="small">{{e.source}}: {{e.message[:160]}}</td></tr>{% endfor %}</table>
+</section>
+</main></body></html>

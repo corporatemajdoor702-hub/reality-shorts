@@ -1,0 +1,16 @@
+.env
+config/client_secret*.json
+config/youtube_token.json
+database/*.db
+database/*.db-*
+output/
+logs/
+assets/library/
+__pycache__/
+*.pyc
+.pytest_cache/
+backups/
+voiceovers/cache/
+research/dossiers/*.md
+analytics/reports/*.md
+analytics/insights.json
