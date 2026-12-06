@@ -22,6 +22,10 @@ class LLMError(RuntimeError):
     pass
 
 
+class LLMRefused(LLMError):
+    """The model declined this prompt (safety block). Retrying the same prompt wastes daily quota."""
+
+
 @dataclass
 class LLMResult:
     data: object
@@ -109,13 +113,18 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
         body["generationConfig"]["responseMimeType"] = "application/json"
 
     last_err = None
-    for attempt in range(g["max_retries"] + 2):
+    fallbacks = [m for m in g.get("fallback_models", []) if m != model] if not grounded else []
+    for attempt in range(g["max_retries"] + 2 + len(fallbacks)):
         _pace()
         r = request("POST", API.format(model=model), params={"key": key}, json=body, timeout=300)
         if r.status_code != 200:
             last_err = f"HTTP {r.status_code}: {quota_detail(r)}"
             log.warning("gemini %s attempt %d failed: %s", task, attempt + 1, last_err)
             wait = retry_delay(r)
+            if ("PerDay" in last_err or "limit=0" in last_err) and fallbacks:
+                model = fallbacks.pop(0)  # this model's daily allowance is used up: next model
+                log.warning("gemini %s: switching to fallback model %s", task, model)
+                continue
             if wait is None or wait > 90 or "PerDay" in last_err or "limit=0" in last_err:
                 break  # daily quota / hard limit: retrying now cannot help
             time.sleep(max(wait, 20 if "PerMinute" in last_err else 0) + 1)
@@ -125,7 +134,13 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
         tin, tout = um.get("promptTokenCount", est_in), um.get("candidatesTokenCount", 0) + um.get("thoughtsTokenCount", 0)
         cost = budget.gemini_cost(tin, tout, grounded)
         budget.record("gemini", task, tin + tout, "tokens", cost, ref)
-        cand = (j.get("candidates") or [{}])[0]
+        if not j.get("candidates"):
+            fb = j.get("promptFeedback", {})
+            raise LLMRefused(f"{task}: model returned no answer (blockReason={fb.get('blockReason')}, "
+                             f"ratings={[x.get('category') for x in fb.get('safetyRatings', []) if x.get('blocked')]})")
+        cand = j["candidates"][0]
+        if cand.get("finishReason") in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION", "SPII"):
+            raise LLMRefused(f"{task}: answer withheld (finishReason={cand['finishReason']})")
         text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))
         gm = cand.get("groundingMetadata", {})
         grounding = [{"uri": _resolve(c["web"]["uri"]), "title": c["web"].get("title", "")}

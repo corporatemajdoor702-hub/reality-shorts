@@ -70,6 +70,9 @@ def produce_video(topic_id: int, kind: str | None = None, angle: str | None = No
         log.exception("production failed at %s", stage)
         db.ex("UPDATE videos SET stage='failed', hold_reason=? WHERE id=?", (f"{stage}: {e}"[:2000], vid))
         db.event("error", "pipeline", f"video {vid} failed at {stage}: {e}")
+        from agents.llm import LLMRefused
+        if isinstance(e, LLMRefused):  # the model won't write this topic: hold it, don't retry it every run
+            db.ex("UPDATE topics SET status='held', hold_reason=? WHERE id=?", (f"model refused: {e}"[:500], topic_id))
         return vid
 
 

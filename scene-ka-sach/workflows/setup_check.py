@@ -41,8 +41,12 @@ def run():
         _ok("Gemini API", r.ok, f"HTTP {r.status_code}")
     else:
         _ok("Gemini API", False, "GEMINI_API_KEY missing")
-    if env("GEMINI_API_KEY"):
-        gemini_probe()
+    if env("GEMINI_API_KEY") and r.ok:
+        names = sorted(m["name"].split("/")[-1] for m in r.json().get("models", [])
+                       if "generateContent" in m.get("supportedGenerationMethods", []))
+        print("     models: " + ", ".join(names))
+    if env("GEMINI_API_KEY") and env("SSK_SKIP_PROBES") != "1":
+        gemini_probe()  # costs 3 requests of the free-tier daily allowance
     k = env("ELEVENLABS_API_KEY")
     if k:
         r = request("GET", "https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k}, retries=1)

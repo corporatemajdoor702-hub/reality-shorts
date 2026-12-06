@@ -36,6 +36,7 @@ jobs:
       SSK_DB: ${{ github.workspace }}/.ssk-state/ssk.db
       SSK_DATA_ROOT: ${{ github.workspace }}/.ssk-state/data
       SSK_X264_PRESET: medium
+      SSK_SKIP_PROBES: "1"   # model probes cost free-tier daily requests; the model list is free
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
