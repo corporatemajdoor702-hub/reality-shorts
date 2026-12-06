@@ -44,7 +44,9 @@ def produce_video(topic_id: int, kind: str | None = None, angle: str | None = No
         voice = tts.voice_script(script, wd)
         db.ex("UPDATE videos SET audio_path=?, stage='rendering' WHERE id=?", (str(wd / "audio"), vid))
         stage = "rendering"
-        ctx = {"timeline": _timeline(t["parent_topic_id"] or topic_id)}
+        root = db.one("SELECT * FROM topics WHERE id=?", (t["parent_topic_id"],)) if t["parent_topic_id"] else t
+        ctx = {"timeline": _timeline(t["parent_topic_id"] or topic_id),
+               "subject": t["subject"] or root["subject"] or "", "title": root["title"] or ""}
         rm = renderer.render(script, voice, wd, vid, ctx)
         result = qc.check(rm["path"], kind, rm["expected_duration"])
         db.ex("UPDATE videos SET video_path=?, duration_s=?, qc_json=?, stage=? WHERE id=?",

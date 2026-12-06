@@ -108,7 +108,8 @@ PREVIOUS OPENINGS (do NOT start similarly):
 
 Visual types available: title_card, text_reveal, timeline, quote_card (only real attributed quotes from claims),
 stat_card (only documented numbers), photo (licensed photo search query for a public figure/place/logo),
-stock (moving b-roll VIDEO clip; query = 2-4 plain English words that stock sites have, e.g. 'film set lights', 'mumbai traffic night', 'cinema audience', 'phone scrolling social media', 'tv studio camera'; use in about a third of scenes), map, split_compare, documentary_bg.
+stock (moving b-roll VIDEO clip; query = 2-4 plain English words that stock sites have, e.g. 'film set lights', 'mumbai traffic night', 'cinema audience', 'phone scrolling social media', 'tv studio camera'; use in about a third of scenes), map, split_compare, documentary_bg,
+clip (a REAL on-camera moment from the person's own YouTube channel, shown framed while you narrate over it; query = the moment, e.g. 'vlog home tour' or 'reacting to fans'; use in about a quarter of scenes, for what the person did or said on camera — never for claims about others).
 
 Return ONLY JSON:
 {{"working_title":"...",

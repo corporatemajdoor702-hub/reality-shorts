@@ -11,7 +11,7 @@ from pathlib import Path
 from core import control
 from core.config import ROOT, settings
 from core.log import get
-from production import audio_lib, subtitles, visuals
+from production import audio_lib, excerpts, subtitles, visuals
 from production import brand as B
 
 log = get("render")
@@ -77,6 +77,25 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     starts = [sum(slots[:i]) for i in range(len(slots))]
     total = sum(slots)
 
+    # 2b) credited excerpts from the subject's own YouTube uploads (owner opt-in; never breaks the render)
+    try:
+        ctx = context or {}
+        ex = excerpts.plan(scenes, slots, ctx.get("subject", ""), ctx.get("title", ""), workdir, video_id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("excerpts skipped: %s", e)
+        ex = {}
+    for i, v in ex.items():
+        D = slots[i] + (T if i < len(scenes) - 1 else 0)
+        try:
+            parts = [(Path(p), sec) for p, sec in v.get("parts") or [(v["path"], v["seconds"])]]
+            v["audio_parts"] = [(str(p), sec) for p, sec in parts if _has_audio(p)] if len(parts) else []
+            v["path"] = str(frame_excerpt(parts, v["credit"], W, H, fps, D,
+                                          vis_dir / f"scene_{scenes[i]['n']:03d}_excerpt.mp4"))
+            v["prepared"] = True
+            vis[i] = v
+        except Exception as e:  # noqa: BLE001
+            log.warning("excerpt framing failed for scene %s: %s", scenes[i]["n"], e)
+
     # 3) narration track
     narr = workdir / "narration.wav"
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
@@ -114,6 +133,18 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
             fl.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=-9dB,adelay={ms}|{ms}[s{k}]")
             sfx_labels.append(f"[s{k}]")
             k += 1
+    db_ = settings().get("excerpts", {}).get("audio_db", -16)
+    for i, v in ex.items():  # excerpt's original sound, quietly under the narration
+        off = starts[i]
+        for raw, sec in v.get("audio_parts", []):
+            cmd += ["-i", raw]
+            ms = int(off * 1000)
+            fl.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{sec:.3f},asetpts=PTS-STARTPTS,"
+                      f"afade=t=in:d=0.25,afade=t=out:st={max(0.0, sec - 0.4):.3f}:d=0.4,volume={db_}dB,"
+                      f"adelay={ms}|{ms}[s{k}]")
+            sfx_labels.append(f"[s{k}]")
+            k += 1
+            off += sec
     fl.append("[0:a]asplit=2[nar][key]")
     fl.append("[mus][key]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=450:makeup=1[duck]")
     ins = "[nar][duck]" + "".join(sfx_labels)
@@ -139,7 +170,10 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     n = len(scenes)
     for i, v in enumerate(vis):
         D = slots[i] + (T if i < n - 1 else 0)
-        if v.get("video"):  # stock b-roll clip: loop if shorter than the scene, cover-crop, slight dim for subtitles
+        if v.get("prepared"):  # framed excerpt, already W x H and D long: untouched picture
+            cmd += ["-t", f"{D:.3f}", "-i", v["path"]]
+            fl.append(f"[{i}:v]fps={fps},format=yuv420p,setsar=1,trim=duration={D:.3f},setpts=PTS-STARTPTS[v{i}]")
+        elif v.get("video"):  # stock b-roll clip: loop if shorter than the scene, cover-crop, slight dim for subtitles
             cmd += ["-stream_loop", "-1", "-t", f"{D:.3f}", "-i", v["path"]]
             fl.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                       f"eq=brightness=-0.06:saturation=0.9,fps={fps},format=yuv420p,setsar=1,"
@@ -200,6 +234,34 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
             "voice_providers": voice["providers"]}
     (workdir / "render.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return meta
+
+
+def _has_audio(p: Path) -> bool:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0",
+                        str(p)], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def frame_excerpt(parts: list[tuple[Path, float]], credit: str, W: int, H: int, fps: int, D: float, out: Path) -> Path:
+    """Cuts (original picture, no colour change) played back to back inside the rounded card; if they end
+    before the scene does (D), the last frame holds."""
+    x, y, bw, bh = visuals.excerpt_box(W, H)
+    frame = visuals.excerpt_frame(W, H, credit, out.with_suffix(".frame.png"))
+    seconds = sum(sec for _, sec in parts)
+    hold = max(0.0, D - seconds)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    fc = []
+    for j, (clip, sec) in enumerate(parts):
+        cmd += ["-i", str(clip)]
+        fc.append(f"[{j}:v]scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},setsar=1,fps={fps},"
+                  f"format=yuv420p,trim=duration={sec:.3f},setpts=PTS-STARTPTS[p{j}]")
+    cmd += ["-loop", "1", "-i", str(frame)]
+    fc.append("".join(f"[p{j}]" for j in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0,"
+              f"tpad=stop_mode=clone:stop_duration={hold:.3f},pad={W}:{H}:{x}:{y}:color=0xF4F1EA[c]")
+    fc.append(f"[c][{len(parts)}:v]overlay=0:0:format=auto,format=yuv420p[v]")
+    _run(cmd + ["-filter_complex", ";".join(fc), "-map", "[v]", "-an", "-t", f"{D:.3f}", "-c:v", "libx264",
+                "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", str(out)], "excerpt frame")
+    return out
 
 
 def _bookend(name: str) -> float:

@@ -31,10 +31,13 @@ def main():
     sub.add_parser("check-handles")
     sub.add_parser("check-setup", help="verify keys + connectivity for each integration")
     sub.add_parser("instagram-post", help="post queued Reels whose slot is due (runs at 08:55 / 17:55 IST)")
+    ex = sub.add_parser("excerpt-test", help="find a subject's own YouTube upload and cut one framed test clip")
+    ex.add_argument("--subject", required=True)
     dg = sub.add_parser("diag-refusal", help="find which prompt part makes the model refuse a topic")
     dg.add_argument("--topic", type=int)
     p = sub.add_parser("control")
-    p.add_argument("action", choices=["pause", "resume", "stop", "clear-stop", "enable-autonomous", "disable-autonomous"])
+    p.add_argument("action", choices=["pause", "resume", "stop", "clear-stop", "enable-autonomous", "disable-autonomous",
+                                       "pause-excerpts", "resume-excerpts"])
     p = sub.add_parser("approve", help="human approval for a held video")
     p.add_argument("video_id", type=int)
     p = sub.add_parser("dashboard")
@@ -81,6 +84,21 @@ def main():
         for h in settings()["brand"]["handle_candidates"]:
             r = handle_available(h)
             print(f"{h}: {'AVAILABLE (no channel found)' if r else 'TAKEN' if r is False else 'cannot check (set YOUTUBE_API_KEY)'}")
+    elif a.cmd == "excerpt-test":
+        from production import excerpts, renderer
+        src = excerpts.find_source(a.subject)
+        print("source:", src)
+        if not src:
+            sys.exit(1)
+        from core.config import data
+        out = data("output") / "excerpt_test"
+        clip = excerpts.cut(src, excerpts.moments(src["duration"], 1, 6)[0], 5, out / "ex_test")
+        print("clip:", clip)
+        if not clip:
+            sys.exit(1)
+        for W, H in ((1080, 1920), (1920, 1080)):
+            print("framed:", renderer.frame_excerpt([(clip, 4.5)], f"Clip: {src['channel']} / YouTube", W, H, 30, 6.0,
+                                                    out / f"framed_{W}x{H}.mp4"))
     elif a.cmd == "diag-refusal":
         from workflows import diag_refusal
         diag_refusal.run(a.topic)
@@ -95,7 +113,8 @@ def main():
         run()
     elif a.cmd == "control":
         m = {"pause": ("paused", "1"), "resume": ("paused", "0"), "stop": ("emergency_stop", "1"),
-             "clear-stop": ("emergency_stop", "0"), "disable-autonomous": ("autonomous_publishing", "0")}
+             "clear-stop": ("emergency_stop", "0"), "disable-autonomous": ("autonomous_publishing", "0"),
+             "pause-excerpts": ("excerpts_paused", "1"), "resume-excerpts": ("excerpts_paused", "0")}
         if a.action == "enable-autonomous":
             if control.get("first_test_passed") != "1":
                 sys.exit("Refused: the first private production test has not been marked as passed "
@@ -140,6 +159,11 @@ def autopilot(prefer: str) -> int:
         except Exception as e:  # noqa: BLE001
             report["publish_error"] = str(e)
         report["comments"] = jobs.run("post_comments")
+        try:
+            from production import excerpts
+            report["copyright_check"] = excerpts.check_strikes()
+        except Exception as e:  # noqa: BLE001
+            report["copyright_check"] = {"unknown": str(e)[:160]}
     text = json.dumps(report, indent=1, ensure_ascii=False, default=str)
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

@@ -85,7 +85,7 @@ def build(script: dict, render_meta: dict, topic: dict, out_dir: Path, video_id=
             D += ["⏱️ Chapters"] + [f"{fmt_ts(c['t'])} {c['title']}" for c in render_meta["chapters"]] + [""]
         D += ["📚 Sources / Receipts"] + [f"• {r['publisher'] or ''} ({r['published_date'] or 'n.d.'}): {r['url']}" for r in rows] + [""]
         if credits:
-            D += ["🖼️ Image credits"] + [f"• {c}" for c in credits] + [""]
+            D += ["🎞️ Clip & image credits"] + [f"• {c}" for c in credits] + [""]
         D += [DISCLOSURE, "", "🎬 SCENE KA SACH — Fame ke peeche ki story. Receipts ke saath.", "", " ".join(hashtags)]
         return "\n".join(D).replace("<", "‹").replace(">", "›")
 

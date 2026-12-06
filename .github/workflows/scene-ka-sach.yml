@@ -35,6 +35,7 @@ jobs:
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YT_COOKIES: ${{ secrets.YT_COOKIES }}   # optional: only if YouTube blocks clip downloads from GitHub
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
@@ -52,6 +53,9 @@ jobs:
           cache-dependency-path: scene-ka-sach/requirements.txt
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q -r scene-ka-sach/requirements.txt
+      - uses: denoland/setup-deno@v2   # yt-dlp needs a JavaScript runtime for YouTube
+        with:
+          deno-version: v2.x
       - name: Restore pipeline state
         run: bash scene-ka-sach/workflows/ci_state.sh restore
       - name: Unit tests (safety rules)
@@ -66,6 +70,11 @@ jobs:
         working-directory: scene-ka-sach
         continue-on-error: true
         run: python cli.py diag-refusal
+      - name: Excerpt test (download + frame one credited clip)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[clips]')
+        working-directory: scene-ka-sach
+        continue-on-error: true
+        run: python cli.py excerpt-test --subject "Sourav Joshi"
       - name: Instagram Reels (post due Shorts)
         if: github.event.schedule == '20 3 * * *' || github.event.schedule == '20 12 * * *'
         working-directory: scene-ka-sach
@@ -85,6 +94,7 @@ jobs:
           if-no-files-found: ignore
           path: |
             .ssk-state/data/output/**/final_*.mp4
+            .ssk-state/data/output/excerpt_test/framed_*.mp4
             .ssk-state/data/output/**/script.md
             .ssk-state/data/output/**/metadata.json
             .ssk-state/data/output/**/thumbnails/*.jpg

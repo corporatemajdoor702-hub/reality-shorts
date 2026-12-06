@@ -16,7 +16,7 @@ BANNED = ["namaste dosto", "aaj ki video mein", "chaliye shuru karte", "you won'
 HEDGES = ["aarop", "allegedly", "reportedly", "reports ke", "kehna", "claim", "dawa", "mutabik", "kaha tha",
           "kaha ki", "according", "allegation", "aaroop", "ilzaam"]
 VISUAL_TYPES = {"title_card", "text_reveal", "timeline", "quote_card", "stat_card", "photo", "stock", "map",
-                "split_compare", "documentary_bg"}
+                "split_compare", "documentary_bg", "clip"}
 
 
 def target_words(kind: str) -> tuple[int, str]:

@@ -97,3 +97,11 @@ def test_facebook_style_token_finds_linked_ig_account(monkeypatch):
     monkeypatch.setattr(instagram, "request", lambda m, url, **k: (seen.append(url), R())[1])
     assert instagram.account()["user_id"] == "178"
     assert seen[0].startswith("https://graph.facebook.com/") and seen[0].endswith("/me/accounts")
+
+
+def test_caption_credits_clips():
+    from publishing import instagram
+    meta = {"recommended_title": "T", "hashtags": ["#Shorts", "#Bollywood"],
+            "description": "hook\n\n📚 Sources\n• x\n\n🎞️ Clip & image credits\n• Clip: Rohit Kalpanik Vlogs / YouTube — demo https://y"}
+    c = instagram.caption(meta)
+    assert "🎞️ Clip: Rohit Kalpanik Vlogs / YouTube" in c and "#Shorts" not in c

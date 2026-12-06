@@ -102,8 +102,12 @@ def caption(meta: dict) -> str:
     tags += [f"#{t}" for t in _cfg().get("extra_hashtags", ["SceneKaSach", "Bollywood", "RealityTV"])
              if f"#{t}".lower() not in {x.lower() for x in tags}]
     first = meta.get("description", "").split("\n\n📚")[0].strip()
+    clips = [ln.strip("• ").split(" — ")[0] for ln in meta.get("description", "").splitlines() if "Clip:" in ln]
     parts = [meta.get("recommended_title", "").strip(), "", first, "",
-             "📚 Sources: link in YouTube description (SCENE KA SACH)", "", DISCLOSURE, "", " ".join(tags[:30])]
+             "📚 Sources: link in YouTube description (SCENE KA SACH)"]
+    if clips:
+        parts += ["🎞️ " + " · ".join(dict.fromkeys(clips))]
+    parts += ["", DISCLOSURE, "", " ".join(tags[:30])]
     text = "\n".join(parts).strip()
     return text[:2190]
 

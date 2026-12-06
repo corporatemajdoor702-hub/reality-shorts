@@ -24,6 +24,9 @@ OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? ?\d(\.\d)?|cc-by(-
 def record_asset(video_id, path: Path, kind: str, origin: str, license: str, source_url: str = "",
                  author: str = "", attribution: str = "") -> None:
     ok = 1 if (origin in ("generated", "brand", "music_generated") or OK_LICENSES.match(license or "")) else 0
+    if origin == "youtube_excerpt":  # owner-accepted fair-dealing excerpts: allowed only while the switch is on
+        from production import excerpts
+        ok = 1 if excerpts.enabled() else 0
     db.ex("INSERT INTO assets(video_id,path,kind,origin,source_url,author,license,attribution,usage_ok) VALUES(?,?,?,?,?,?,?,?,?)",
           (video_id, str(path), kind, origin, source_url, author, license, attribution, ok))
 
@@ -395,6 +398,8 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     c = Canvas(W, H, seed=scene.get("n", 0) * 7919)
     text = v.get("text") or scene.get("on_screen_text") or ""
     origin, lic, extra = "generated", "original", {}
+    if vt == "clip":  # real excerpt is placed by the renderer; this is the fallback if none can be fetched
+        vt = "stock"
     if vt == "stock" and settings_video_broll():
         o = "portrait" if h > w else "landscape"
         q = v.get("query", "")
@@ -448,3 +453,36 @@ def _card(c, vt, v, text, scene, context):
         items = v.get("items") or [text, ""]
         card_split(c, str(items[0]), str(items[1] if len(items) > 1 else ""))
 
+
+
+# ---------------------------------------------------------------- excerpt frame (credited YouTube clips)
+def excerpt_box(w: int, h: int) -> tuple[int, int, int, int]:
+    """(x, y, width, height) of the clip window. Shorts: upper card, captions sit below it (y = 0.66 H)."""
+    if h > w:
+        bw, bh = int(w * 0.9) // 2 * 2, int(h * 0.55) // 2 * 2
+        return (w - bw) // 2, int(h * 0.075), bw, bh
+    bw, bh = int(w * 0.75) // 2 * 2, int(h * 0.75) // 2 * 2
+    return (w - bw) // 2, int(h * 0.055), bw, bh
+
+
+def excerpt_frame(w: int, h: int, credit: str, out: Path) -> Path:
+    """Warm-white page with a transparent rounded window (the clip shows through), white rim and the credit."""
+    x, y, bw, bh = excerpt_box(w, h)
+    s = min(w, h) / 1080
+    r, rim = int(36 * s), max(4, int(10 * s))
+    img = Image.new("RGBA", (w, h), B.WHITE + (255,))
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([x - rim, y - rim + int(10 * s), x + bw + rim, y + bh + rim + int(10 * s)],
+                                             radius=r + rim, fill=(0, 0, 0, 70))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(int(18 * s))))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([x - rim, y - rim, x + bw + rim, y + bh + rim], radius=r + rim, fill=(255, 255, 255, 255))
+    hole = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(hole).rounded_rectangle([x, y, x + bw, y + bh], radius=r, fill=255)
+    img.putalpha(Image.composite(Image.new("L", (w, h), 0), img.getchannel("A"), hole))  # window = transparent
+    f = B.font(B.BODY_SEMI, int(30 * s))
+    tw = d.textlength(credit, font=f)
+    d.text((x + bw - tw, y + bh + rim + int(14 * s)), credit, font=f, fill=(120, 116, 110, 255))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    return out

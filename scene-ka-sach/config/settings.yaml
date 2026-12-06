@@ -43,6 +43,13 @@ instagram:
   enabled: true            # posts each YouTube Short as a Reel at the same slot (needs IG_ACCESS_TOKEN secret)
   graph_version: v23.0
   extra_hashtags: [SceneKaSach, Bollywood, RealityTV, BiggBoss, IndianInfluencers]
+excerpts:            # credited clips from the subject's OWN YouTube uploads; owner accepted the copyright risk 2026-12-06
+  enabled: true
+  max_share: 0.25     # all excerpts together <= 25% of a video
+  min_seconds: 3
+  max_seconds: 6
+  audio_db: -16       # clip's own sound under the narration (0 = full volume). Louder = more Content ID matches
+  allow_channels: []  # extra channel names allowed as sources (e.g. an official show channel). Empty = subject's own only
 visuals:
   video_broll: true   # 'stock' scenes use licensed Pexels video clips (needs free PEXELS_API_KEY)
 formats:

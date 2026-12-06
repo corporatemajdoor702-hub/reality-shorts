@@ -49,9 +49,29 @@ class FakeYT:
         return lambda: R()
 
 
+def _fake_excerpts(monkeypatch):
+    """Exercise the excerpt path (frame + clip audio in the mix) with a generated clip instead of YouTube."""
+    import subprocess
+    from production import excerpts
+    monkeypatch.setattr(excerpts, "enabled", lambda: True)
+    monkeypatch.setattr(excerpts, "find_source", lambda s, t="": {"id": "demo", "url": "https://www.youtube.com/watch?v=demo",
+                                                                   "title": "demo vlog", "channel": "Rohit Kalpanik Vlogs",
+                                                                   "duration": 600.0})
+
+    def cut(src, st, sec, out):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        p = out.with_suffix(".mp4")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate=30:d={sec}",
+                        "-f", "lavfi", "-i", f"sine=frequency=440:d={sec}", "-shortest", "-c:v", "libx264", "-preset",
+                        "ultrafast", "-c:a", "aac", str(p)], check=True)
+        return p
+    monkeypatch.setattr(excerpts, "cut", cut)
+
+
 def test_full_pipeline(monkeypatch, tmp_path):
     from workflows import pipeline
     from publishing import gate, youtube
+    _fake_excerpts(monkeypatch)
     res = pipeline.research_cycle()
     assert res["candidates"] == 2 and len(res["selected"]) == 1          # low-score demo topic not selected
     tid = res["selected"][0]
@@ -69,6 +89,9 @@ def test_full_pipeline(monkeypatch, tmp_path):
         meta = json.loads(Path(v["metadata_path"]).read_text())
         assert meta["sources"] and "Disclosure" in meta["description"]
         assert len(json.loads((Path(v["thumbnail_path"]).parent / "thumbnails.json").read_text())["concepts"]) == 3
+    ex = db.q("SELECT video_id, usage_ok, attribution FROM assets WHERE origin='youtube_excerpt'")
+    assert {e["video_id"] for e in ex} == {v["id"] for v in vids} and all(e["usage_ok"] == 1 for e in ex)
+    assert "Clip: Rohit Kalpanik Vlogs / YouTube" in json.loads(Path(vids[0]["metadata_path"]).read_text())["description"]
     long_v = vids[0]
     assert long_v["kind"] == "long" and long_v["duration_s"] >= 8 * 60
     meta = json.loads(Path(long_v["metadata_path"]).read_text())

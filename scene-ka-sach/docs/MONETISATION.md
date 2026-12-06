@@ -42,6 +42,18 @@ What **you** should add before applying, because these weigh heavily in human re
 4. **Remove weak uploads.** Before applying, delete or make private any video that looks broken or
    repetitive. Reviewers sample your most-watched and newest videos.
 
+### Credited YouTube excerpts (turned on by the owner, 2026-12-06)
+Videos may include 3–6 s clips from the subject's **own** YouTube uploads. Each clip is framed, muted,
+narrated over and credited ("Clip: Channel / YouTube"), and all clips together stay under 25% of a video.
+The owner accepted the risk. What can still happen:
+- **Content ID claim:** the clip owner gets that video's ad revenue, or the video is blocked in some
+  countries. A credit does not stop this.
+- **Copyright strike** (3 strikes = channel removed), or a YPP rejection for "reused content" if clips
+  dominate. Keep the commentary the main thing.
+- Auto-pause: the daily run checks recent uploads and pauses excerpts when YouTube reports a copyright
+  problem. That needs the full-scope token. Until then, watch YouTube Studio → Copyright yourself.
+  Pause or resume by hand: `python cli.py control pause-excerpts` / `resume-excerpts`.
+
 ## 3. Advertiser-friendly content (avoiding limited ads, the yellow $ icon)
 
 Celebrity controversy is an ad-sensitive niche. The fact-check gate already holds allegation-heavy,
