@@ -23,7 +23,7 @@ gemini:
     short: "energetic Indian storyteller speaking natural Hinglish; punchy, clear, quick pace"
   temperature: 0.8
   max_retries: 3
-  fallback_models: []   # used when model_text's free daily allowance (20 req) is spent
+  fallback_models: [gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-2.5-flash]   # used when model_text's free daily allowance (20 req) is spent
   min_gap_seconds: 13   # free tier: 5 requests/min per model
 
 elevenlabs:
