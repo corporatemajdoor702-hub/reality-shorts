@@ -165,13 +165,13 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
         fl.append("[iv][ia][main][ma][ov][oa]concat=n=3:v=1:a=1[vout][apre]")
         fl.append("[apre]loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000[aout]" % settings()["audio"]["target_lufs"])
     else:
-        fl.append("[main]null[vout]")
+        fl.append("[main]scale=out_range=tv,format=yuv420p[vout]")  # full-range JPEG inputs would tag output yuvj420p
         fl.append(f"[{ai}:a]loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000[aout]" % settings()["audio"]["target_lufs"])
     audio_map = "[aout]"
     out = workdir / f"final_{kind}.mp4"
     pr, crf = preset()
     _run(cmd + ["-filter_complex", ";".join(fl), "-map", "[vout]", "-map", audio_map,
-                "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p", "-r", str(fps),
+                "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps),
                 "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
                 str(out)], "final video")
 
