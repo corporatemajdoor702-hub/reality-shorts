@@ -36,3 +36,22 @@ Public visibility also requires the YouTube API audit for unaudited projects (se
 ## Same channel as reality-shorts?
 The existing `reality.yml` bot also posts one Short daily with the same YouTube login and shares the
 10,000-unit daily API quota (each upload ≈1,600). Both fit, but decide whether both should post to this channel.
+
+## Instagram Reels (cross-posting Shorts)
+
+Every Short that is scheduled public on YouTube is also posted to Instagram as a Reel, **at the same slot time**
+(09:00 and 18:00 IST). Instagram's API cannot schedule posts, so the daily run parks the Short (AES-encrypted)
+on the `ig-queue` release, and two extra cron runs (08:50 and 17:50 IST) wait for the exact time and publish it.
+
+Setup (Instagram API with Instagram Login — no Facebook Page needed):
+1. Instagram app → Settings → Account type → switch to **Professional (Creator or Business)**.
+2. developers.facebook.com → My Apps → Create app → use case **"Manage messaging & content on Instagram"**.
+3. In the app: Instagram → **API setup with Instagram login** → "Add account" → log in with the channel's Instagram.
+   Grant `instagram_business_basic` and `instagram_business_content_publish`.
+4. Click **Generate token** next to the account. Copy it.
+5. GitHub → Settings → Secrets and variables → Actions → New repository secret `IG_ACCESS_TOKEN` = that token.
+   (`IG_USER_ID` is optional; it is read from the token.)
+
+The token is long-lived (~60 days). `check-setup` shows the account it belongs to; regenerate it before it
+expires (step 4) and replace the secret. Instagram has no private posts: nothing is queued unless the YouTube
+public gate passed.

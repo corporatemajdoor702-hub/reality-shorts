@@ -74,6 +74,15 @@ def run():
             _ok("ElevenLabs voice", False, "ELEVENLABS_VOICE_ID missing")
     else:
         _ok("ElevenLabs", False, "ELEVENLABS_API_KEY missing")
+    if env("IG_ACCESS_TOKEN"):
+        try:
+            from publishing import instagram
+            acc = instagram.account()
+            _ok("Instagram", True, f"@{acc.get('username')} (id {acc.get('user_id')})")
+        except Exception as e:
+            _ok("Instagram", False, str(e)[:200])
+    else:
+        _ok("Instagram", False, "IG_ACCESS_TOKEN not set (Reels cross-posting off)")
     from production import visuals
     got = visuals.commons_video("film camera")
     _ok("Commons video b-roll", bool(got), f"{got['path'].name} ({got['license']}, {got['path'].stat().st_size // 1024} KB)" if got else "no clip found")

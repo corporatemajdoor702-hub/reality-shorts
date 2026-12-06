@@ -30,6 +30,7 @@ def main():
     sub.add_parser("youtube-auth", help="authorise the channel (opens browser)")
     sub.add_parser("check-handles")
     sub.add_parser("check-setup", help="verify keys + connectivity for each integration")
+    sub.add_parser("instagram-post", help="post queued Reels whose slot is due (runs at 08:55 / 17:55 IST)")
     dg = sub.add_parser("diag-refusal", help="find which prompt part makes the model refuse a topic")
     dg.add_argument("--topic", type=int)
     p = sub.add_parser("control")
@@ -83,6 +84,12 @@ def main():
     elif a.cmd == "diag-refusal":
         from workflows import diag_refusal
         diag_refusal.run(a.topic)
+    elif a.cmd == "instagram-post":
+        from publishing import instagram
+        res = instagram.post_due()
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+        if any("error" in r for r in res):
+            sys.exit(1)
     elif a.cmd == "check-setup":
         from workflows.setup_check import run
         run()

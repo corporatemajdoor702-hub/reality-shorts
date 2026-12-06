@@ -5,6 +5,8 @@ name: SCENE KA SACH autopilot
 on:
   schedule:
     - cron: "17 0 * * *"   # daily 05:47 IST: produce long + 2 Shorts, schedule them for the next day's 09:00/12:00/18:00 IST
+    - cron: "20 3 * * *"   # 08:50 IST: post the 09:00 Short to Instagram as a Reel
+    - cron: "20 12 * * *"  # 17:50 IST: post the 18:00 Short to Instagram as a Reel
   workflow_dispatch:
     inputs:
       prefer:
@@ -23,6 +25,9 @@ jobs:
     timeout-minutes: 150
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      GH_TOKEN: ${{ github.token }}   # gh CLI: encrypted Reels queue on the ig-queue release
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
@@ -61,8 +66,12 @@ jobs:
         working-directory: scene-ka-sach
         continue-on-error: true
         run: python cli.py diag-refusal
+      - name: Instagram Reels (post due Shorts)
+        if: github.event.schedule == '20 3 * * *' || github.event.schedule == '20 12 * * *'
+        working-directory: scene-ka-sach
+        run: python cli.py instagram-post
       - name: Autopilot
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
+        if: (github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')) && github.event.schedule != '20 3 * * *' && github.event.schedule != '20 12 * * *'
         working-directory: scene-ka-sach
         run: python cli.py autopilot --prefer "${{ inputs.prefer || 'long' }}"
       - name: Save pipeline state

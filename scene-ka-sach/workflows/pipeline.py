@@ -157,5 +157,13 @@ def publish_due(private_test: bool = False) -> list[dict]:
             continue
         yid = youtube.upload(v["id"], slot)
         db.ex("UPDATE videos SET stage='scheduled' WHERE id=?", (v["id"],))
-        results.append({"video": v["id"], "youtube_id": yid, "publish_at": scheduler.to_ist(slot)})
+        res = {"video": v["id"], "youtube_id": yid, "publish_at": scheduler.to_ist(slot)}
+        if v["kind"] == "short":
+            try:
+                from publishing import instagram
+                res["instagram"] = instagram.queue(v["id"], slot)
+            except Exception as e:  # Instagram trouble must never block YouTube
+                log.warning("instagram queue failed for %s: %s", v["id"], e)
+                res["instagram"] = {"error": str(e)[:300]}
+        results.append(res)
     return results

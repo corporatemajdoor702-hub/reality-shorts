@@ -126,3 +126,17 @@ CREATE TABLE IF NOT EXISTS events (
   ts TEXT DEFAULT CURRENT_TIMESTAMP,
   level TEXT, source TEXT, message TEXT, ref TEXT
 );
+
+CREATE TABLE IF NOT EXISTS ig_queue (
+  id INTEGER PRIMARY KEY,
+  video_id INTEGER UNIQUE REFERENCES videos(id),
+  publish_at TEXT NOT NULL,          -- same UTC slot as the YouTube release
+  asset TEXT NOT NULL,               -- encrypted file on the ig-queue release
+  caption TEXT,
+  status TEXT DEFAULT 'queued',      -- queued | posted | failed | cancelled
+  attempts INTEGER DEFAULT 0,
+  ig_media_id TEXT,
+  error TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
