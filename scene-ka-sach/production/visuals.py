@@ -18,7 +18,7 @@ from production import brand as B
 
 log = get("visuals")
 LIB = ROOT / "assets" / "library"
-OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? ?\d(\.\d)?|cc-by(-sa)?-\d(\.\d)?|pexels license)", re.I)
+OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? ?\d(\.\d)?|cc-by(-sa)?-\d(\.\d)?|pexels license|pixabay content license)", re.I)
 
 
 def record_asset(video_id, path: Path, kind: str, origin: str, license: str, source_url: str = "",
@@ -79,6 +79,40 @@ def pexels_image(query: str, orientation: str) -> dict | None:
                     "attribution": f"Photo by {ph.get('photographer')} on Pexels"}
     except Exception as e:
         log.warning("pexels search failed for %r: %s", query, e)
+    return None
+
+
+def pixabay_video(query: str, orientation: str, min_seconds: float = 4.0) -> dict | None:
+    """Stock b-roll from Pixabay (Pixabay Content License: free for commercial use incl. YouTube; we credit anyway)."""
+    key = env("PIXABAY_API_KEY")
+    if not key or env("SSK_OFFLINE") == "1" or not query:
+        return None
+    try:
+        r = request("GET", "https://pixabay.com/api/videos/", retries=1,
+                    params={"key": key, "q": query[:100], "per_page": 10, "safesearch": "true"})
+        hits = r.json().get("hits", [])
+        vertical = orientation == "portrait"
+        # prefer clips whose orientation matches the format; then any (cover-crop handles the rest)
+        hits.sort(key=lambda h: (((h["videos"].get("large") or {}).get("height", 0) >
+                                  (h["videos"].get("large") or {}).get("width", 1)) != vertical))
+        for h in hits:
+            if h.get("duration", 0) < min_seconds:
+                continue
+            f = next((h["videos"][q] for q in ("large", "medium") if (h["videos"].get(q) or {}).get("url")), None)
+            if not f:
+                continue
+            fp = LIB / f"pixabay_v{h['id']}_{f.get('width')}x{f.get('height')}.mp4"
+            if not fp.exists():
+                dl = request("GET", f["url"], retries=1, timeout=120)
+                if not dl.ok or len(dl.content) < 50_000:
+                    continue
+                LIB.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(dl.content)
+            who = h.get("user", "")
+            return {"path": fp, "license": "Pixabay Content License", "author": who, "url": h.get("pageURL", ""),
+                    "attribution": f"Video by {who} on Pixabay", "video": True}
+    except Exception as e:
+        log.warning("pixabay video search failed for %r: %s", query, e)
     return None
 
 
@@ -325,11 +359,12 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     text = v.get("text") or scene.get("on_screen_text") or ""
     origin, lic, extra = "generated", "original", {}
     if vt == "stock" and settings_video_broll():
-        clip = pexels_video(v.get("query", ""), "portrait" if h > w else "landscape")
+        o = "portrait" if h > w else "landscape"
+        clip = pexels_video(v.get("query", ""), o) or pixabay_video(v.get("query", ""), o)
         if clip:
-            record_asset(video_id, clip["path"], "video", "pexels", clip["license"], clip["url"], clip["author"],
+            record_asset(video_id, clip["path"], "video", "pixabay" if "pixabay" in str(clip["path"]) else "pexels", clip["license"], clip["url"], clip["author"],
                          clip["attribution"])
-            return {"path": str(clip["path"]), "origin": "pexels", "license": clip["license"],
+            return {"path": str(clip["path"]), "origin": "pixabay" if "pixabay" in str(clip["path"]) else "pexels", "license": clip["license"],
                     "attribution": clip["attribution"], "video": True}
     if vt in ("photo", "stock"):
         got = commons_image(v.get("query", "")) if vt == "photo" else None

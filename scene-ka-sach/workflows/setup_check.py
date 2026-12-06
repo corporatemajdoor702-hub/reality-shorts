@@ -74,6 +74,12 @@ def run():
             _ok("ElevenLabs voice", False, "ELEVENLABS_VOICE_ID missing")
     else:
         _ok("ElevenLabs", False, "ELEVENLABS_API_KEY missing")
+    k = env("PIXABAY_API_KEY")
+    if k:
+        r = request("GET", "https://pixabay.com/api/videos/", params={"key": k, "q": "city", "per_page": 3}, retries=1)
+        _ok("Pixabay videos", r.ok, f"{r.json().get('totalHits', 0)} hits" if r.ok else f"HTTP {r.status_code}")
+    else:
+        _ok("Pixabay videos", False, "PIXABAY_API_KEY missing (free; stock b-roll clips)")
     k = env("PEXELS_API_KEY")
     if k:
         r = request("GET", "https://api.pexels.com/v1/search", headers={"Authorization": k}, params={"query": "mumbai", "per_page": 1}, retries=1)
