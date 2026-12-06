@@ -84,3 +84,16 @@ def test_not_due_yet_is_left_alone(monkeypatch, tmp_path):
 def test_long_videos_not_queued(monkeypatch, tmp_path):
     _fakes(monkeypatch, tmp_path, [])
     assert "skipped" in instagram.queue(_video(tmp_path, "long"), "2099-01-01T03:30:00Z")
+
+
+def test_facebook_style_token_finds_linked_ig_account(monkeypatch):
+    monkeypatch.setenv("IG_ACCESS_TOKEN", "EAAxyz")
+    seen = []
+
+    class R:
+        ok = True
+        def json(self):
+            return {"data": [{"name": "Page", "instagram_business_account": {"id": "178", "username": "scenekasach"}}]}
+    monkeypatch.setattr(instagram, "request", lambda m, url, **k: (seen.append(url), R())[1])
+    assert instagram.account()["user_id"] == "178"
+    assert seen[0].startswith("https://graph.facebook.com/") and seen[0].endswith("/me/accounts")

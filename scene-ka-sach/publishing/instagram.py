@@ -38,8 +38,14 @@ def enabled() -> bool:
     return bool(env("IG_ACCESS_TOKEN")) and _cfg().get("enabled", True)
 
 
+def _facebook_token() -> bool:
+    """Instagram-Login tokens start with 'IG'; Facebook-Login / Unified-login tokens start with 'EAA'."""
+    return _token().startswith("EAA")
+
+
 def _base() -> str:
-    return f"https://graph.instagram.com/{_cfg().get('graph_version', 'v23.0')}"
+    host = "graph.facebook.com" if _facebook_token() else "graph.instagram.com"
+    return f"https://{host}/{_cfg().get('graph_version', 'v23.0')}"
 
 
 def _token() -> str:
@@ -47,6 +53,21 @@ def _token() -> str:
 
 
 def account() -> dict:
+    """{user_id, username} of the Instagram professional account this token can publish to."""
+    if _facebook_token():
+        if env("IG_USER_ID"):
+            r = request("GET", f"{_base()}/{env('IG_USER_ID')}", params={"fields": "id,username", "access_token": _token()}, retries=1)
+            if r.ok:
+                return {"user_id": r.json()["id"], "username": r.json().get("username")}
+        r = request("GET", f"{_base()}/me/accounts", retries=1,
+                    params={"fields": "name,instagram_business_account{id,username}", "access_token": _token()})
+        if not r.ok:
+            raise RuntimeError(f"Instagram token check failed: HTTP {r.status_code} {r.text[:200]}")
+        for page in r.json().get("data", []):
+            ig = page.get("instagram_business_account")
+            if ig:
+                return {"user_id": ig["id"], "username": ig.get("username"), "page": page.get("name")}
+        raise RuntimeError("token works but no Instagram professional account is linked to any of its Facebook Pages")
     r = request("GET", f"{_base()}/me", params={"fields": "user_id,username", "access_token": _token()}, retries=1)
     if not r.ok:
         raise RuntimeError(f"Instagram token check failed: HTTP {r.status_code} {r.text[:200]}")
