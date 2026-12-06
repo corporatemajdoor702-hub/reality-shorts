@@ -23,7 +23,7 @@ def upload(token, title, path="video.mp4"):
         "snippet": {"title": title.replace("<", "").replace(">", "")[:100],
                     "description": "मेरी निजी राय। AI आवाज़ का इस्तेमाल हुआ है। #Shorts",
                     "categoryId": "24"},
-        "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
+        "status": {"privacyStatus": os.environ.get("PRIVACY", "private") if os.environ.get("PRIVACY") in ("private","unlisted","public") else "private", "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": True},
     }
     start = urllib.request.Request(
@@ -50,7 +50,7 @@ def main():
     title = os.environ.get("TOPIC", "").strip()
     if not title:
         sys.exit("TOPIC is missing")
-    print("Uploaded as private, video id:", upload(access_token(*values), title))
+    print("Uploaded, video id:", upload(access_token(*values), title))
 
 
 if __name__ == "__main__":
