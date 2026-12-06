@@ -139,8 +139,14 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     n = len(scenes)
     for i, v in enumerate(vis):
         D = slots[i] + (T if i < n - 1 else 0)
-        cmd += ["-loop", "1", "-framerate", str(fps), "-t", f"{D:.3f}", "-i", v["path"]]
-        fl.append(f"[{i}:v]{motion(i, W, H, D, kind)},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{i}]")
+        if v.get("video"):  # stock b-roll clip: loop if shorter than the scene, cover-crop, slight dim for subtitles
+            cmd += ["-stream_loop", "-1", "-t", f"{D:.3f}", "-i", v["path"]]
+            fl.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                      f"eq=brightness=-0.06:saturation=0.9,fps={fps},format=yuv420p,setsar=1,"
+                      f"trim=duration={D:.3f},setpts=PTS-STARTPTS[v{i}]")
+        else:
+            cmd += ["-loop", "1", "-framerate", str(fps), "-t", f"{D:.3f}", "-i", v["path"]]
+            fl.append(f"[{i}:v]{motion(i, W, H, D, kind)},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{i}]")
     cur = "v0"
     for i in range(1, n):
         sec_change = scenes[i].get("section") != scenes[i - 1].get("section")
@@ -165,13 +171,13 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
         fl.append("[iv][ia][main][ma][ov][oa]concat=n=3:v=1:a=1[vout][apre]")
         fl.append("[apre]loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000[aout]" % settings()["audio"]["target_lufs"])
     else:
-        fl.append("[main]null[vout]")
+        fl.append("[main]scale=out_range=tv,format=yuv420p[vout]")  # full-range JPEG inputs would tag output yuvj420p
         fl.append(f"[{ai}:a]loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000[aout]" % settings()["audio"]["target_lufs"])
     audio_map = "[aout]"
     out = workdir / f"final_{kind}.mp4"
     pr, crf = preset()
     _run(cmd + ["-filter_complex", ";".join(fl), "-map", "[vout]", "-map", audio_map,
-                "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p", "-r", str(fps),
+                "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps),
                 "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
                 str(out)], "final video")
 

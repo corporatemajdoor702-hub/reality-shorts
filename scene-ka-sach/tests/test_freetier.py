@@ -38,3 +38,25 @@ def test_split_points_near_real_pauses(tmp_path):
     total = sum(map(len, texts))
     for c, frac in zip(cuts, (len(texts[0]) / total, (len(texts[0]) + len(texts[1])) / total)):
         assert abs(c - dur * frac) < 2.5
+
+
+def test_pixabay_video_picks_matching_orientation(monkeypatch, tmp_path):
+    from production import visuals
+
+    class R:
+        ok = True
+        def __init__(self, j=None, content=b""):
+            self._j, self.content = j, content
+        def json(self):
+            return self._j
+
+    hits = {"hits": [
+        {"id": 1, "duration": 10, "user": "a", "pageURL": "u1", "videos": {"large": {"url": "L1", "width": 1920, "height": 1080}}},
+        {"id": 2, "duration": 10, "user": "b", "pageURL": "u2", "videos": {"large": {"url": "L2", "width": 1080, "height": 1920}}}]}
+    monkeypatch.setenv("PIXABAY_API_KEY", "k")
+    monkeypatch.delenv("SSK_OFFLINE", raising=False)
+    monkeypatch.setattr(visuals, "LIB", tmp_path)
+    monkeypatch.setattr(visuals, "request", lambda m, url, **k: R(hits) if "api" in url else R(content=b"x" * 60000))
+    got = visuals.pixabay_video("cinema audience", "portrait")
+    assert got["author"] == "b" and got["license"] == "Pixabay Content License" and got["video"]
+    assert visuals.OK_LICENSES.match(got["license"])

@@ -70,6 +70,9 @@ def produce_video(topic_id: int, kind: str | None = None, angle: str | None = No
         log.exception("production failed at %s", stage)
         db.ex("UPDATE videos SET stage='failed', hold_reason=? WHERE id=?", (f"{stage}: {e}"[:2000], vid))
         db.event("error", "pipeline", f"video {vid} failed at {stage}: {e}")
+        from agents.llm import LLMRefused
+        if isinstance(e, LLMRefused):  # the model won't write this topic: hold it, don't retry it every run
+            db.ex("UPDATE topics SET status='held', hold_reason=? WHERE id=?", (f"model refused: {e}"[:500], topic_id))
         return vid
 
 
@@ -100,8 +103,16 @@ def produce_topic(topic_id: int, n_shorts: int | None = None) -> dict:
         if res["verdict"] != "ready":
             return {"topic": topic_id, "verdict": res["verdict"], "reason": res["reason"]}
     out = {"topic": topic_id, "videos": []}
+    if db.one("SELECT kind FROM topics WHERE id=?", (topic_id,))["kind"] == "short":
+        vid = produce_video(topic_id, "short")  # downgraded at fact-check: only enough verified facts for a Short
+        out["videos"].append(vid)
+        if db.one("SELECT stage FROM videos WHERE id=?", (vid,))["stage"] != "failed":
+            db.ex("UPDATE topics SET status='scripted' WHERE id=?", (topic_id,))
+        return out
     long_id = produce_video(topic_id, "long")
     out["videos"].append(long_id)
+    if db.one("SELECT stage FROM videos WHERE id=?", (long_id,))["stage"] == "failed":
+        return out  # topic stays 'researched' (retry later) or 'held' (model refused)
     db.ex("UPDATE topics SET status='scripted' WHERE id=?", (topic_id,))
     script_path = db.one("SELECT script_path FROM videos WHERE id=?", (long_id,))["script_path"]
     ideas = json.loads(Path(script_path).read_text(encoding="utf-8")).get("shorts_ideas", []) if script_path else []

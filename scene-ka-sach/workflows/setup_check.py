@@ -24,7 +24,11 @@ def gemini_probe():
                                         "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": g["tts_voice"]}}}}),
     ]
     for name, model, body in probes:
-        r = request("POST", url.format(model), headers={"x-goog-api-key": k}, json=body, retries=0, timeout=120)
+        try:
+            r = request("POST", url.format(model), headers={"x-goog-api-key": k}, json=body, retries=0, timeout=120)
+        except Exception as e:  # a slow/unreachable probe is reported, never fatal
+            _ok(f"{name} ({model})", False, f"no response: {type(e).__name__}")
+            continue
         _ok(f"{name} ({model})", r.ok, "HTTP 200" if r.ok else f"HTTP {r.status_code}: {quota_detail(r)}")
 
 
@@ -37,8 +41,23 @@ def run():
         _ok("Gemini API", r.ok, f"HTTP {r.status_code}")
     else:
         _ok("Gemini API", False, "GEMINI_API_KEY missing")
-    if env("GEMINI_API_KEY"):
-        gemini_probe()
+    if env("GEMINI_API_KEY") and r.ok:
+        names = sorted(m["name"].split("/")[-1] for m in r.json().get("models", [])
+                       if "generateContent" in m.get("supportedGenerationMethods", []))
+        print("     models: " + ", ".join(names))
+    if env("GEMINI_API_KEY") and env("SSK_SKIP_PROBES") != "1":
+        gemini_probe()  # costs 3 requests of the free-tier daily allowance
+    if env("ANTHROPIC_API_KEY"):
+        try:
+            import anthropic
+            ids = [m.id for m in anthropic.Anthropic(max_retries=1).models.list(limit=20)]
+            from core.config import settings
+            want = settings()["claude"]["model"]
+            _ok("Claude API", want in ids, f"{want} {'available' if want in ids else 'NOT in ' + ', '.join(ids[:8])}")
+        except Exception as e:
+            _ok("Claude API", False, f"{type(e).__name__}: {str(e)[:160]}")
+    else:
+        _ok("Claude API", False, "ANTHROPIC_API_KEY not set (optional — Gemini writes scripts instead)")
     k = env("ELEVENLABS_API_KEY")
     if k:
         r = request("GET", "https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": k}, retries=1)
@@ -55,6 +74,12 @@ def run():
             _ok("ElevenLabs voice", False, "ELEVENLABS_VOICE_ID missing")
     else:
         _ok("ElevenLabs", False, "ELEVENLABS_API_KEY missing")
+    k = env("PIXABAY_API_KEY")
+    if k:
+        r = request("GET", "https://pixabay.com/api/videos/", params={"key": k, "q": "city", "per_page": 3}, retries=1)
+        _ok("Pixabay videos", r.ok, f"{r.json().get('totalHits', 0)} hits" if r.ok else f"HTTP {r.status_code}")
+    else:
+        _ok("Pixabay videos", False, "PIXABAY_API_KEY missing (free; stock b-roll clips)")
     k = env("PEXELS_API_KEY")
     if k:
         r = request("GET", "https://api.pexels.com/v1/search", headers={"Authorization": k}, params={"query": "mumbai", "per_page": 1}, retries=1)

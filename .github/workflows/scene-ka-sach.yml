@@ -24,10 +24,12 @@ jobs:
     timeout-minutes: 150
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
       ELEVENLABS_FREE: ${{ vars.ELEVENLABS_FREE }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -36,6 +38,7 @@ jobs:
       SSK_DB: ${{ github.workspace }}/.ssk-state/ssk.db
       SSK_DATA_ROOT: ${{ github.workspace }}/.ssk-state/data
       SSK_X264_PRESET: medium
+      SSK_SKIP_PROBES: "1"   # model probes cost free-tier daily requests; the model list is free
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -53,6 +56,12 @@ jobs:
       - name: Integration check (one tiny request per service)
         working-directory: scene-ka-sach
         run: python cli.py check-setup
+        continue-on-error: true   # diagnostics only; autopilot reports its own failures
+      - name: Refusal diagnostics
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[diag]')
+        working-directory: scene-ka-sach
+        continue-on-error: true
+        run: python cli.py diag-refusal
       - name: Autopilot
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')
         working-directory: scene-ka-sach

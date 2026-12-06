@@ -160,7 +160,8 @@ def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
     claims = db.q("SELECT * FROM claims WHERE topic_id=?", (topic_id,))
     confirmed = [c for c in claims if c["status"] == "confirmed"]
     need = 10 if t["kind"] == "long" else 3
-    if len(confirmed) < need:
+    short_only = t["kind"] == "long" and 3 <= len(confirmed) < need and t["parent_topic_id"] is None
+    if len(confirmed) < need and not short_only:
         return "reject", f"insufficient research: {len(confirmed)} confirmed claims (< {need})"
     if any(p.get("public_figure") is False for p in d.get("people", [])) or d.get("privacy_flags"):
         flags = "; ".join(d.get("privacy_flags", [])) or "private individual involved"
@@ -170,6 +171,10 @@ def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
     alleg = [c for c in claims if c["claim_type"] == "allegation" and c["status"] == "allegation_reported"]
     if len(alleg) > max(3, len(confirmed) // 3):
         return "hold", "story leans on allegations — defamation review"
+    if short_only:
+        # enough verified facts for a 40-60 s Short, not for 8-12 min: make it a Short instead of dropping it
+        db.ex("UPDATE topics SET kind='short' WHERE id=?", (topic_id,))
+        return "ready", f"short only: {len(confirmed)} confirmed claims (long needs {need})"
     return "ready", None
 
 

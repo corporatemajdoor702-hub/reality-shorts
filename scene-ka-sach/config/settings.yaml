@@ -7,12 +7,16 @@ brand:
 timezone: "Asia/Kolkata"
 
 providers:
-  llm: gemini              # gemini | mock
+  llm: auto                # auto (Claude if ANTHROPIC_API_KEY set, else Gemini) | claude | gemini | mock
   tts: auto                # auto (ElevenLabs if key set, else Gemini TTS) | elevenlabs | gemini | espeak (test only)
   stock: pexels            # pexels | none
   images: commons          # commons (Wikimedia, licensed) | none
   image_gen: none          # gemini_image | none  (paid; off until you approve)
 
+claude:
+  model: claude-opus-5-5
+  effort: {script_long: high, script_short: high, default: medium}   # low | medium | high | xhigh | max
+  max_tokens: 64000
 gemini:
   model_text: "gemini-3.8-flash"
   model_research: "gemini-3.8-flash"   # Google Search grounding used for research
@@ -23,6 +27,8 @@ gemini:
     short: "energetic Indian storyteller speaking natural Hinglish; punchy, clear, quick pace"
   temperature: 0.8
   max_retries: 3
+  fallback_models: [gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash, gemini-flash-latest, gemini-3.5-flash-lite]   # used when model_text's free daily allowance (20 req) is spent
+  min_gap_seconds: 13   # free tier: 5 requests/min per model
 
 elevenlabs:
   model_id: "eleven_multilingual_v2"
@@ -33,6 +39,8 @@ elevenlabs:
     long:  {stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true, speed: 1.0}
     short: {stability: 0.35, similarity_boost: 0.8, style: 0.40, use_speaker_boost: true, speed: 1.08}
 
+visuals:
+  video_broll: true   # 'stock' scenes use licensed Pexels video clips (needs free PEXELS_API_KEY)
 formats:
   long:
     width: 1920

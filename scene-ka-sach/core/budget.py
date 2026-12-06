@@ -63,6 +63,11 @@ def gemini_cost(in_tokens: int, out_tokens: int, grounded: bool = False) -> floa
     return usd(c)
 
 
+def claude_cost(in_tokens: int, out_tokens: int) -> float:
+    r = cfg()["rates_usd"]
+    return usd(in_tokens / 1e6 * r["claude_input_per_m"] + out_tokens / 1e6 * r["claude_output_per_m"])
+
+
 def elevenlabs_cost(chars: int) -> float:
     """Marginal cost: 0 while inside plan allowance, overage rate beyond it."""
     r = cfg()["rates_usd"]

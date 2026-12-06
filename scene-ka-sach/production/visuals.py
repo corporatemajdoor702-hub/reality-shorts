@@ -18,7 +18,7 @@ from production import brand as B
 
 log = get("visuals")
 LIB = ROOT / "assets" / "library"
-OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? ?\d(\.\d)?|cc-by(-sa)?-\d(\.\d)?|pexels license)", re.I)
+OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? ?\d(\.\d)?|cc-by(-sa)?-\d(\.\d)?|pexels license|pixabay content license)", re.I)
 
 
 def record_asset(video_id, path: Path, kind: str, origin: str, license: str, source_url: str = "",
@@ -79,6 +79,77 @@ def pexels_image(query: str, orientation: str) -> dict | None:
                     "attribution": f"Photo by {ph.get('photographer')} on Pexels"}
     except Exception as e:
         log.warning("pexels search failed for %r: %s", query, e)
+    return None
+
+
+def pixabay_video(query: str, orientation: str, min_seconds: float = 4.0) -> dict | None:
+    """Stock b-roll from Pixabay (Pixabay Content License: free for commercial use incl. YouTube; we credit anyway)."""
+    key = env("PIXABAY_API_KEY")
+    if not key or env("SSK_OFFLINE") == "1" or not query:
+        return None
+    try:
+        r = request("GET", "https://pixabay.com/api/videos/", retries=1,
+                    params={"key": key, "q": query[:100], "per_page": 10, "safesearch": "true"})
+        hits = r.json().get("hits", [])
+        vertical = orientation == "portrait"
+        # prefer clips whose orientation matches the format; then any (cover-crop handles the rest)
+        hits.sort(key=lambda h: (((h["videos"].get("large") or {}).get("height", 0) >
+                                  (h["videos"].get("large") or {}).get("width", 1)) != vertical))
+        for h in hits:
+            if h.get("duration", 0) < min_seconds:
+                continue
+            f = next((h["videos"][q] for q in ("large", "medium") if (h["videos"].get(q) or {}).get("url")), None)
+            if not f:
+                continue
+            fp = LIB / f"pixabay_v{h['id']}_{f.get('width')}x{f.get('height')}.mp4"
+            if not fp.exists():
+                dl = request("GET", f["url"], retries=1, timeout=120)
+                if not dl.ok or len(dl.content) < 50_000:
+                    continue
+                LIB.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(dl.content)
+            who = h.get("user", "")
+            return {"path": fp, "license": "Pixabay Content License", "author": who, "url": h.get("pageURL", ""),
+                    "attribution": f"Video by {who} on Pixabay", "video": True}
+    except Exception as e:
+        log.warning("pixabay video search failed for %r: %s", query, e)
+    return None
+
+
+def settings_video_broll() -> bool:
+    from core.config import settings
+    return bool(settings().get("visuals", {}).get("video_broll", True))
+
+
+def pexels_video(query: str, orientation: str, min_seconds: float = 4.0) -> dict | None:
+    """Licensed stock b-roll clip (Pexels License: free to use, no attribution required — we credit anyway)."""
+    key = env("PEXELS_API_KEY")
+    if not key or env("SSK_OFFLINE") == "1" or not query:
+        return None
+    try:
+        r = request("GET", "https://api.pexels.com/videos/search", retries=1, headers={"Authorization": key},
+                    params={"query": query, "orientation": orientation, "per_page": 8, "size": "medium"})
+        for v in r.json().get("videos", []):
+            if v.get("duration", 0) < min_seconds:
+                continue
+            files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
+            short_side = lambda f: min(f["width"], f["height"])
+            good = sorted((f for f in files if short_side(f) >= 1080), key=short_side) or \
+                sorted(files, key=short_side, reverse=True)
+            if not good:
+                continue
+            fp = LIB / f"pexels_v{v['id']}_{good[0]['width']}x{good[0]['height']}.mp4"
+            if not fp.exists():
+                dl = request("GET", good[0]["link"], retries=1, timeout=120)
+                if not dl.ok or len(dl.content) < 50_000:
+                    continue
+                LIB.mkdir(parents=True, exist_ok=True)
+                fp.write_bytes(dl.content)
+            who = (v.get("user") or {}).get("name", "")
+            return {"path": fp, "license": "Pexels License", "author": who, "url": v.get("url", ""),
+                    "attribution": f"Video by {who} on Pexels", "video": True}
+    except Exception as e:
+        log.warning("pexels video search failed for %r: %s", query, e)
     return None
 
 
@@ -158,8 +229,22 @@ def card_stat(c: Canvas, number: str, label: str):
         c.d.text(((c.w - c.d.textlength(l, font=fl)) // 2, y + c.px(330) + i * lh), l, font=fl, fill=B.WHITE)
 
 
-def card_timeline(c: Canvas, items: list[dict], highlight: int = -1):
-    items = items[:6] or [{"date": "—", "event": ""}]
+def _timeline_item(it) -> dict:
+    """Model output varies: {"date","event"}, {"year","label"}, or plain "2019: event" strings."""
+    if isinstance(it, dict):
+        return {"date": str(it.get("date") or it.get("year") or it.get("when") or ""),
+                "event": str(it.get("event") or it.get("label") or it.get("text") or it.get("what") or "")}
+    t = str(it)
+    for sep in (": ", " - ", " — ", " – "):
+        if sep in t:
+            d, e = t.split(sep, 1)
+            if len(d) <= 16:
+                return {"date": d.strip(), "event": e.strip()}
+    return {"date": "", "event": t}
+
+
+def card_timeline(c: Canvas, items: list, highlight: int = -1):
+    items = [_timeline_item(i) for i in (items or [])][:6] or [{"date": "—", "event": ""}]
     n = len(items)
     if not c.vertical:
         y = c.h // 2
@@ -273,6 +358,14 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     c = Canvas(W, H, seed=scene.get("n", 0) * 7919)
     text = v.get("text") or scene.get("on_screen_text") or ""
     origin, lic, extra = "generated", "original", {}
+    if vt == "stock" and settings_video_broll():
+        o = "portrait" if h > w else "landscape"
+        clip = pexels_video(v.get("query", ""), o) or pixabay_video(v.get("query", ""), o)
+        if clip:
+            record_asset(video_id, clip["path"], "video", "pixabay" if "pixabay" in str(clip["path"]) else "pexels", clip["license"], clip["url"], clip["author"],
+                         clip["attribution"])
+            return {"path": str(clip["path"]), "origin": "pixabay" if "pixabay" in str(clip["path"]) else "pexels", "license": clip["license"],
+                    "attribution": clip["attribution"], "video": True}
     if vt in ("photo", "stock"):
         got = commons_image(v.get("query", "")) if vt == "photo" else None
         got = got or pexels_image(v.get("query", ""), "portrait" if h > w else "landscape")
@@ -282,14 +375,32 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
             lic, extra = got["license"], got
         else:
             documentary_bg(c, text or v.get("query", ""))
-    elif vt == "title_card":
+    elif vt not in ("title_card", "text_reveal", "quote_card", "stat_card", "timeline", "map", "split_compare"):
+        documentary_bg(c, text)
+    else:
+        try:
+            _card(c, vt, v, text, scene, context)
+        except Exception as e:  # a malformed visual spec must never kill a render: fall back to a plain card
+            log.warning("scene %s %s card failed (%s) — using text card", scene.get("n"), vt, e)
+            c = Canvas(W, H, seed=scene.get("n", 0) * 7919)
+            card_text_reveal(c, text or scene["narration"][:120])
+    kicker = scene.get("on_screen_text") if vt not in ("title_card", "photo", "stock", "text_reveal") else None
+    img = c.finish(kicker)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, quality=95)
+    record_asset(video_id, out, "image", origin, lic, extra.get("url", ""), extra.get("author", ""), extra.get("attribution", ""))
+    return {"path": str(out), "origin": origin, "license": lic, "attribution": extra.get("attribution", "")}
+
+
+def _card(c, vt, v, text, scene, context):
+    if vt == "title_card":
         card_title(c, text, v.get("sub", ""))
     elif vt == "text_reveal":
         card_text_reveal(c, text or scene["narration"][:120])
     elif vt == "quote_card":
         card_quote(c, v.get("text", ""), v.get("who") or v.get("query", ""))
     elif vt == "stat_card":
-        card_stat(c, v.get("number") or (v.get("items") or [text])[0], v.get("label") or text)
+        card_stat(c, str(v.get("number") or (v.get("items") or [text])[0]), str(v.get("label") or text))
     elif vt == "timeline":
         card_timeline(c, v.get("items") or (context or {}).get("timeline", []))
     elif vt == "map":
@@ -297,11 +408,4 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
     elif vt == "split_compare":
         items = v.get("items") or [text, ""]
         card_split(c, str(items[0]), str(items[1] if len(items) > 1 else ""))
-    else:
-        documentary_bg(c, text)
-    kicker = scene.get("on_screen_text") if vt not in ("title_card", "photo", "stock", "text_reveal") else None
-    img = c.finish(kicker)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, quality=95)
-    record_asset(video_id, out, "image", origin, lic, extra.get("url", ""), extra.get("author", ""), extra.get("attribution", ""))
-    return {"path": str(out), "origin": origin, "license": lic, "attribution": extra.get("attribution", "")}
+

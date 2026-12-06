@@ -8,6 +8,7 @@ per_service_cap_inr:
   gemini_tts: 600
   elevenlabs: 2400          # subscription is fixed; this caps character overage
   gemini_image: 0           # 0 = disabled until you approve
+  claude: 1500              # Anthropic API. Owner said "run now" to the recommended ₹1,500 cap (2026-12-06)
   pexels: 0                 # free API
   youtube: 0                # free, quota-limited
 rates_usd:
@@ -19,6 +20,8 @@ rates_usd:
   elevenlabs_plan_chars: 100000        # e.g. Creator plan — set to your plan
   elevenlabs_overage_per_1k_chars: 0.30
   gemini_image_per_image: 0.039
+  claude_input_per_m: 4.00            # Claude Opus 5.5 list price per 1M tokens — verify
+  claude_output_per_m: 20.00
   gemini_tts_per_1k_chars: 0.015      # rough estimate for Gemini TTS audio output — verify
 subscriptions_inr:            # fixed monthly costs, for reporting only
   elevenlabs: 1950
