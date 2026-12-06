@@ -31,6 +31,9 @@ def produce_next(prefer: str = "long"):
     db.ex("UPDATE topics SET status='researched', updated_at=CURRENT_TIMESTAMP WHERE status='scripted' "
           "AND parent_topic_id IS NULL AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.topic_id=topics.id "
           "AND v.kind='long' AND v.stage!='failed')")
+    if not control.get("refusal_retry_v1"):  # once: topics refused before model fallback existed get another try
+        db.ex("UPDATE topics SET status='researched' WHERE status='held' AND hold_reason LIKE 'model refused%'")
+        control.set("refusal_retry_v1", "done")
     min_score = settings()["research"]["min_score"]
     for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
         # resume a topic whose dossier already passed (e.g. scripting failed last run), else the next selected one
