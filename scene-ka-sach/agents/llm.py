@@ -141,7 +141,14 @@ def complete(task: str, system: str, prompt: str, *, want_json: bool = True, gro
     if prov == "mock":
         return _mock(task)
     if prov == "claude" and not grounded:
-        return _claude(task, system, prompt, want_json, ref)
+        try:
+            return _claude(task, system, prompt, want_json, ref)
+        except LLMRefused:
+            raise
+        except (LLMError, budget.BudgetExceeded) as e:
+            if not env("GEMINI_API_KEY"):
+                raise
+            log.warning("claude unavailable for %s (%s) — using Gemini", task, str(e)[:160])
     key = env("GEMINI_API_KEY")
     if not key:
         raise LLMError("GEMINI_API_KEY missing (set it in .env or use SSK_LLM_PROVIDER=mock for tests)")

@@ -61,3 +61,22 @@ def test_claude_refusal_is_llmrefused(monkeypatch):
     monkeypatch.setattr(budget, "cfg", lambda: b)
     with pytest.raises(llm.LLMRefused):
         llm.complete("script_long", "sys", "prompt")
+
+
+def test_claude_failure_falls_back_to_gemini(monkeypatch):
+    """No Claude credits / cap -> the call goes to Gemini instead of stopping the run."""
+    seen = {}
+    _fake(monkeypatch, _msg('{"a": 1}'), seen)          # claude cap is 0 in default test budget? force it:
+    from core import config
+    b = dict(config.budget()); b["per_service_cap_inr"] = dict(b["per_service_cap_inr"], claude=0, gemini=500)
+    monkeypatch.setattr(budget, "cfg", lambda: b)
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+
+    class R:
+        status_code = 200
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": '{"g": 2}'}]}, "finishReason": "STOP"}],
+                    "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5}}
+    monkeypatch.setattr(llm, "request", lambda *a, **k: R())
+    monkeypatch.setattr(llm, "_pace", lambda: None)
+    assert llm.complete("seo_long", "sys", "prompt").data == {"g": 2}
