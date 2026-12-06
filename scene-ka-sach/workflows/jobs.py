@@ -43,8 +43,12 @@ def produce_next(prefer: str = "long"):
         if not t:
             return {"skipped": "no selected topics — run research"}
         res = pipeline.produce_topic(t["id"])
-        if res.get("videos"):
+        vids = res.get("videos") or []
+        if vids and db.one(f"SELECT 1 FROM videos WHERE id IN ({','.join('?' * len(vids))}) AND stage!='failed'", tuple(vids)):
             return res
+        topic_row = db.one("SELECT status FROM topics WHERE id=?", (t["id"],))
+        if vids and topic_row and topic_row["status"] not in ("held", "rejected"):
+            return res  # failed for a non-topic reason (quota/API): don't burn the next topics this run
     return {"skipped": "top topics failed fact-check", "last": res}
 
 
