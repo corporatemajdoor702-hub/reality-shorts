@@ -125,6 +125,7 @@ def rss_dossier(t: dict) -> dict:
     found = news.search(t.get("search_query") or t["subject"] or t["title"], days=365 * 3, limit=25)
     # the person's own recent videos first (their words, verbatim transcript), then trend seeds and articles
     own = social.own_videos(t["subject"] or "", t["title"], limit=2 if long else 1)
+    own += social.show_videos(t["subject"] or "", t["title"], limit=2 if long else 1)   # what actually aired
     arts, doms = list(own), {f"yt:{a['publisher']}" for a in own}
     for a in seeds + found:
         if len(arts) >= (9 if long else 5):

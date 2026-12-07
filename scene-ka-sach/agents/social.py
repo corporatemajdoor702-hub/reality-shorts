@@ -22,7 +22,10 @@ from core.log import get
 from database import db
 
 log = get("social")
-OWN: set[str] = set()          # video URLs confirmed to be on the subject's own channel (this process)
+OWN: set[str] = set()          # video URLs confirmed to be on the subject's own channel, or official show uploads
+BROADCASTERS = re.compile(r"^(colors ?tv|colors|jiohotstar|jiohotstar reality|jiocinema|sony ?tv|sony ?sab|sony ?liv|"
+                          r"mtv ?india|starplus|star ?plus|zee ?tv|zee5|amazon ?mx ?player|netflix india|prime video india|"
+                          r"shark ?tank ?india)$", re.I)
 YT_CATEGORIES = ("24", "22", "23")
 
 
@@ -145,4 +148,36 @@ def own_videos(subject: str, title: str = "", limit: int = 2) -> list[dict]:
                             "date": s["date"], "text": s["text"]})
     except Exception as e:  # noqa: BLE001
         log.warning("own-channel sources unavailable for %r: %s", subject, e)
+    return out
+
+
+def show_videos(subject: str, title: str = "", limit: int = 2) -> list[dict]:
+    """Official broadcaster uploads (episodes, Weekend Ka Vaar clips, promos) about the subject: what actually AIRED.
+    Read as sources only (transcript + description), never used as clips."""
+    from production.excerpts import _norm, _ytdlp
+    if not subject or env("SSK_OFFLINE") == "1":
+        return []
+    person = re.split(r"[(/,]", subject)[0].strip()
+    toks = [t for t in _norm(person).split() if len(t) >= 3]
+    out, seen = [], set()
+    for q in (f"{person} {title}"[:120], f"{person} official promo episode"):
+        r = _ytdlp(["--flat-playlist", "--dump-json", f"ytsearch12:{q}"], timeout=90)
+        for line in r.stdout.splitlines() if r.returncode == 0 else []:
+            try:
+                j = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            ch = (j.get("channel") or j.get("uploader") or "").strip()
+            if j.get("id") in seen or not BROADCASTERS.match(ch):
+                continue
+            if not all(t in _norm(j.get("title", "")) for t in toks[:2]):
+                continue                                    # must be about this person
+            seen.add(j["id"])
+            v = yt_source(_watch(j["id"]))
+            if v and (v["has_transcript"] or len(v["description"]) > 200):
+                OWN.add(v["url"])
+                out.append({"url": v["url"], "title": v["title"], "publisher": f"YouTube: {ch} (official upload)",
+                            "date": v["date"], "text": v["text"]})
+            if len(out) >= limit:
+                return out
     return out

@@ -33,6 +33,7 @@ def main():
     sub.add_parser("instagram-post", help="post queued Reels whose slot is due (runs at 08:55 / 17:55 IST)")
     ex = sub.add_parser("excerpt-test", help="find a subject's own YouTube upload and cut one framed test clip")
     ex.add_argument("--subject", required=True)
+    ex.add_argument("--aired", default="", help="also test reading official show uploads about this person")
     dg = sub.add_parser("diag-refusal", help="find which prompt part makes the model refuse a topic")
     dg.add_argument("--topic", type=int)
     p = sub.add_parser("control")
@@ -92,6 +93,9 @@ def main():
         own = social.own_videos(a.subject, limit=1)
         print("own-video source:", [(o["publisher"], o["url"], len(o["text"])) for o in own],
               (own[0]["text"][:400] if own else ""))
+        if a.aired:
+            sv = social.show_videos(a.aired, limit=2)
+            print("aired sources:", [(o["publisher"], o["title"][:70], len(o["text"])) for o in sv])
         src = excerpts.find_source(a.subject)
         print("source:", src)
         if not src:

@@ -84,10 +84,19 @@ You may ONLY use the verified claims supplied. Cite claim keys in claim_refs for
 Allegations must be attributed in the narration ("...ne aarop lagaya", "reports ke mutabik", "unka kehna tha").
 """
 
-LONG_STRUCTURE = """1 hook (0:00-0:20, strongest true moment, no fake suspense) -> 2 intro to subject -> 3 background ->
-4 career beginning -> 5 turning points -> 6 rise to popularity -> 7 major public developments ->
-8 controversies (only verified/attributed) -> 9 business/financial developments (only documented) ->
-10 current situation -> 11 conclusion with an original takeaway + soft subscribe line"""
+LONG_STRUCTURE = """Moment-led story (like a good commentary channel), NOT a Wikipedia biography:
+1 hook (0:00-0:30): open ON the moment everyone is talking about, in the exact aired/own words from the claims
+  (e.g. what was said on the show, what they said in their video), then the question the video answers
+-> 2 why everyone is talking about it now (the stakes, the reaction)
+-> 3 who they are, quickly (only the career facts that matter for THIS story; 1-2 scenes)
+-> 4..8 the build-up in order: each section = one specific dated moment/episode/post ("the kitchen fight",
+   "14 November: 'do not raise your voice'"), told with what was actually said or shown
+-> 9 their side of the story, in their own words (interview, own video, own post) — always include it
+-> 10 the latest development / where it stands now (dated "as of")
+-> 11 conclusion: a balanced original take (who had a point, what it says about the show/creator world)
+   + ask viewers ONE specific question to answer in the comments (e.g. "X sahi the ya Y?")
+Use sections: hook, developments (for 2), intro (for 3), turning_points / controversy / rise (for 4-8),
+current (for 9-10: their side, latest), conclusion (11)."""
 
 SHORT_STRUCTURE = """1 immediate hook (first 2-3 seconds, a concrete surprising TRUE fact) -> 2 the story ->
 3 supporting facts -> 4 the twist/surprising development -> 5 strong closing line (loop-friendly)"""
@@ -118,6 +127,8 @@ Return ONLY JSON:
   "scenes":[{{"n":1,"section":"hook|intro|background|career_start|turning_points|rise|developments|controversy|business|current|conclusion|story|facts|twist|closing",
              "narration":"spoken Hinglish",
              "claim_refs":["C1"],
+             "chapter":"long only, on the FIRST scene of each section: a specific 3-7 word chapter title, like
+                        'Qazi, round one: the kitchen fight' or 'Her side of the story' (never just 'Background')",
              "visual":{{"type":"...","query":"...","text":"...","items":[]}},
              "on_screen_text":"max 6 words",
              "music_mood":"tense|curious|uplifting|somber|neutral|energetic",
@@ -147,6 +158,11 @@ Return ONLY JSON:
   "tags": ["10-20 tags"],
   "hashtags": ["#3 relevant hashtags"],
   "pinned_comment": "engaging question related to the story (no begging for likes)",
+  "comment_question": "ONE specific either/or question for viewers, e.g. 'X sahi the ya Y? Comments mein batao.'",
+  "accuracy_notes": ["long only, 2-5 notes: exact-wording clarifications and attributions from the claims, e.g.
+     '\"Obsession\" is X's word on the 28 Nov episode; he did not say \"obsessed\".', 'Y's remark is as reported by Z.',
+     'Dates as of 7 Dec 2026.' Only things that are true per the claims."],
+  "sources_summary": "one line naming the KINDS of sources used, e.g. 'Official episode uploads and promos (Colors TV), her own YouTube videos, coverage by Hindustan Times and Pinkvilla (Sep-Dec 2026)'",
   "thumbnail_texts": ["2-4 words","2-4 words","2-4 words"],
   "thumbnail_photo_query": "name of the main public figure/show/logo for a licensed photo search"
 }}"""
@@ -187,7 +203,10 @@ Sources whose publisher starts with "YouTube:" are a video's description + auto-
 errors; quote the caption words exactly as written, Devanagari or Roman). For such a source, write the claim as
 what the person said or showed in that video, e.g. "Sourav Joshi ne apne 6 Dec ke vlog mein bataya ki ..." —
 type "fact" only for what they say about themselves or show on camera; anything they say about OTHER people is
-type "allegation" (sensitive=true if it could harm someone's reputation).
+type "allegation" (sensitive=true if it could harm someone's reputation). A source marked "(official upload)" is
+the broadcaster's own episode/promo upload: use it for what was said ON AIR, attributed to the speaker and the
+episode ("28 Nov ke Weekend Ka Vaar mein Salman ne kaha ..."); keep the speaker's exact word, don't paraphrase
+it into a stronger one.
 Aim for {min_claims}-{max_claims} claims across: background, career start, turning points, rise, public developments,
 controversies (attributed), documented business facts, current situation.
 

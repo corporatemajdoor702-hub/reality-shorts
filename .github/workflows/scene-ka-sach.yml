@@ -75,7 +75,7 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[clips]')
         working-directory: scene-ka-sach
         continue-on-error: true
-        run: python cli.py excerpt-test --subject "Sourav Joshi"
+        run: python cli.py excerpt-test --subject "Sourav Joshi" --aired "Kanika Mann"
       - name: Instagram Reels (post due Shorts)
         if: github.event.schedule == '20 3 * * *' || github.event.schedule == '20 12 * * *'
         working-directory: scene-ka-sach

@@ -81,11 +81,21 @@ def build(script: dict, render_meta: dict, topic: dict, out_dir: Path, video_id=
 
     def compose(rows):
         D = [m.get("description_hook", "").strip(), "", m.get("description_body", "").strip(), ""]
+        if m.get("comment_question"):
+            D += [m["comment_question"].strip(), ""]
         if render_meta.get("chapters") and len(render_meta["chapters"]) >= 3:
             D += ["⏱️ Chapters"] + [f"{fmt_ts(c['t'])} {c['title']}" for c in render_meta["chapters"]] + [""]
+        notes = [n.strip() for n in (m.get("accuracy_notes") or []) if isinstance(n, str) and n.strip()][:5]
+        if kind == "long":
+            D += [" ".join(notes + ["This video does not cover rumours about anyone's personal life."]), ""]
+        if m.get("sources_summary"):
+            D += [f"Sources: {m['sources_summary'].strip()}", ""]
         D += ["📚 Sources / Receipts"] + [f"• {r['publisher'] or ''} ({r['published_date'] or 'n.d.'}): {r['url']}" for r in rows] + [""]
         if credits:
-            D += ["🎞️ Clip & image credits"] + [f"• {c}" for c in credits] + [""]
+            D += ["🎞️ Clip & image credits"] + [f"• {c}" for c in credits]
+            if any("Clip:" in c for c in credits):
+                D += ["Clips are short excerpts used for commentary and news reporting; all rights with their owners."]
+            D += [""]
         D += [DISCLOSURE, "", "🎬 SCENE KA SACH — Fame ke peeche ki story. Receipts ke saath.", "", " ".join(hashtags)]
         return "\n".join(D).replace("<", "‹").replace(">", "›")
 

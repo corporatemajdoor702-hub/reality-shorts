@@ -226,7 +226,8 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
         for i, sc in enumerate(scenes):
             s = sc.get("section")
             if s != last:
-                chapters.append({"t": 0.0 if not chapters else round(starts[i] + intro_dur, 1), "title": names.get(s, s.title())})
+                title = (sc.get("chapter") or "").strip()[:60] or names.get(s, s.title())
+                chapters.append({"t": 0.0 if not chapters else round(starts[i] + intro_dur, 1), "title": title})
                 last = s
     srt = subtitles.to_srt(scene_words, workdir / "captions.srt", offset=intro_dur)
     meta = {"path": str(out), "kind": kind, "expected_duration": total + (intro_dur + _bookend("outro") if use_bookends else 0),

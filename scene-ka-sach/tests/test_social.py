@@ -22,3 +22,10 @@ def test_caption_text_from_json3(tmp_path):
 def test_offline_has_no_trends(monkeypatch):
     monkeypatch.setenv("SSK_OFFLINE", "1")
     assert social.trending() == [] and social.yt_source("https://www.youtube.com/watch?v=x") is None
+
+
+def test_only_broadcaster_channels_count_as_aired_sources():
+    for ok in ("Colors TV", "JioHotstar Reality", "SonyTV", "MTV India", "Shark Tank India"):
+        assert social.BROADCASTERS.match(ok), ok
+    for bad in ("Colors TV Fan Club", "Bollywood Bubble", "Bigg Boss Khabri", "Rohit Kalpanik"):
+        assert not social.BROADCASTERS.match(bad), bad
