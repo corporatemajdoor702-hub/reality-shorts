@@ -94,12 +94,9 @@ def main():
         print("own-video source:", [(o["publisher"], o["url"], len(o["text"])) for o in own],
               (own[0]["text"][:400] if own else ""))
         if a.aired:
-            r = excerpts._ytdlp(["--flat-playlist", "--dump-json", f"ytsearch15:{a.aired} bigg boss"], timeout=90)
-            for line in r.stdout.splitlines():
-                j = json.loads(line)
-                print("  search:", repr(j.get("channel") or j.get("uploader")), "|", (j.get("title") or "")[:80])
             sv = social.show_videos(a.aired, limit=2)
             print("aired sources:", [(o["publisher"], o["title"][:70], len(o["text"])) for o in sv])
+            print("show clip source:", excerpts.find_show_source(a.aired))
         src = excerpts.find_source(a.subject)
         print("source:", src)
         if not src:

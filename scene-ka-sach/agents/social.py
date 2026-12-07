@@ -160,7 +160,7 @@ def show_videos(subject: str, title: str = "", limit: int = 2) -> list[dict]:
     person = re.split(r"[(/,]", subject)[0].strip()
     toks = [t for t in _norm(person).split() if len(t) >= 3]
     out, seen = [], set()
-    for q in (f"{person} {title}"[:120], f"{person} official promo episode"):
+    for q in (f"{person} {title}"[:120], f"{person} colors jiohotstar sony official", f"{person} official promo episode"):
         r = _ytdlp(["--flat-playlist", "--dump-json", f"ytsearch12:{q}"], timeout=90)
         for line in r.stdout.splitlines() if r.returncode == 0 else []:
             try:
@@ -170,8 +170,8 @@ def show_videos(subject: str, title: str = "", limit: int = 2) -> list[dict]:
             ch = (j.get("channel") or j.get("uploader") or "").strip()
             if j.get("id") in seen or not BROADCASTERS.match(ch):
                 continue
-            if not all(t in _norm(j.get("title", "")) for t in toks[:2]):
-                continue                                    # must be about this person
+            if not any(t in _norm(j.get("title", "")).split() for t in toks if len(t) >= 4):
+                continue                                    # must name this person (first or last name)
             seen.add(j["id"])
             v = yt_source(_watch(j["id"]))
             if v and (v["has_transcript"] or len(v["description"]) > 200):

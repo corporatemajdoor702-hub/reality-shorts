@@ -123,7 +123,7 @@ def find_show_source(subject: str, title: str = "") -> dict | None:
         return None
     person = re.split(r"[(/,]", subject)[0].strip()
     toks = [t for t in _norm(person).split() if len(t) >= 3]
-    for q in (f"{person} {title}"[:120], f"{person} episode", person):
+    for q in (f"{person} {title}"[:120], f"{person} colors jiohotstar sony official", f"{person} episode", person):
         r = _ytdlp(["--flat-playlist", "--dump-json", f"ytsearch12:{q}"], timeout=90)
         for line in r.stdout.splitlines() if r.returncode == 0 else []:
             try:
@@ -132,7 +132,8 @@ def find_show_source(subject: str, title: str = "") -> dict | None:
                 continue
             ch = (j.get("channel") or j.get("uploader") or "").strip()
             dur = j.get("duration") or 0
-            if BROADCASTERS.match(ch) and all(t in _norm(j.get("title", "")) for t in toks[:2]) and 30 <= dur <= 4 * 3600:
+            named = any(t in _norm(j.get("title", "")).split() for t in toks if len(t) >= 4)
+            if BROADCASTERS.match(ch) and named and 30 <= dur <= 4 * 3600:
                 return {"id": j["id"], "url": f"https://www.youtube.com/watch?v={j['id']}", "title": j.get("title", ""),
                         "channel": ch, "duration": float(dur)}
     return None
