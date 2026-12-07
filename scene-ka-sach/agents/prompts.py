@@ -151,12 +151,16 @@ Return ONLY JSON:
   "thumbnail_photo_query": "name of the main public figure/show/logo for a licensed photo search"
 }}"""
 
-RSS_RESEARCH_PROMPT = """Today is {today} (IST). Below are REAL news headlines (numbered) from Indian entertainment
-coverage, plus topics we already covered. Propose up to {n} story ideas for SCENE KA SACH. Each idea MUST be
-anchored on one or more of the numbered headlines (cite their numbers) — do not invent events. Evergreen
-career/backstory angles about the people in these headlines are welcome.
+RSS_RESEARCH_PROMPT = """Today is {today} (IST). Below are REAL items (numbered): what is TRENDING on Indian social media
+right now (YouTube trending videos with view counts, Google Trends searches) plus entertainment news headlines,
+and topics we already covered. Propose up to {n} story ideas for SCENE KA SACH. PREFER what is trending on
+social media (creators, influencers, reality-TV moments, viral videos people are talking about). Each idea MUST
+be anchored on one or more numbered items (cite their numbers) — do not invent events. Evergreen
+career/backstory angles about the people in these items are welcome. The subject must be a real public figure
+or creator; never a private person who went viral. For "subject" give the person's name as on their own channel
+(e.g. "Sourav Joshi", not "Sourav Joshi Vlogs fans").
 
-HEADLINES:
+ITEMS:
 {headlines}
 
 ALREADY COVERED (avoid repeats):
@@ -177,6 +181,11 @@ FORMAT: {kind} video
 You are given SOURCE ARTICLES (numbered, with publisher and URL). Use ONLY facts written in these articles.
 For every claim, cite EVERY source that supports it (aim for 2+ independent sources), each with an EXACT VERBATIM quote (copied character-for-character, 8-40 words)
 from that article that supports it. Our system rejects any claim whose quote is not found in the article text.
+Sources whose publisher starts with "YouTube:" are a video's description + auto-captions (may contain spelling
+errors; quote the caption words exactly as written, Devanagari or Roman). For such a source, write the claim as
+what the person said or showed in that video, e.g. "Sourav Joshi ne apne 6 Dec ke vlog mein bataya ki ..." —
+type "fact" only for what they say about themselves or show on camera; anything they say about OTHER people is
+type "allegation" (sensitive=true if it could harm someone's reputation).
 Aim for {min_claims}-{max_claims} claims across: background, career start, turning points, rise, public developments,
 controversies (attributed), documented business facts, current situation.
 

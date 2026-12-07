@@ -72,6 +72,8 @@ def test_full_pipeline(monkeypatch, tmp_path):
     from workflows import pipeline
     from publishing import gate, youtube
     _fake_excerpts(monkeypatch)
+    from core.config import settings
+    monkeypatch.setitem(settings()["research"], "mode", "grounded")   # offline fixtures cover the grounded path
     res = pipeline.research_cycle()
     assert res["candidates"] == 2 and len(res["selected"]) == 1          # low-score demo topic not selected
     tid = res["selected"][0]

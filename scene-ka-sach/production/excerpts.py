@@ -80,8 +80,14 @@ def _ytdlp(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess:
 
 def find_source(subject: str, title: str = "") -> dict | None:
     """Most relevant public upload on the subject's own channel: {id, url, title, channel, duration}."""
+    got = find_sources(subject, title, limit=1)
+    return got[0] if got else None
+
+
+def find_sources(subject: str, title: str = "", limit: int = 3) -> list[dict]:
+    """Public uploads on the subject's own channel, most relevant first."""
     if not subject:
-        return None
+        return []
     person = re.split(r"[(/,]", subject)[0].strip() or subject
     seen, cands = set(), []
     for q in (f"{person} {title}"[:120], f"{person} vlog", f"{person} official", person):
@@ -103,9 +109,9 @@ def find_source(subject: str, title: str = "") -> dict | None:
             seen.add(j["id"])
             cands.append({"id": j["id"], "url": f"https://www.youtube.com/watch?v={j['id']}", "title": j.get("title", ""),
                           "channel": ch, "duration": float(dur)})
-        if cands:
+        if len(cands) >= limit:
             break
-    return cands[0] if cands else None
+    return cands[:limit]
 
 
 def moments(duration: float, n: int, clip: float) -> list[float]:

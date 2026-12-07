@@ -120,7 +120,8 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
     cfg = settings()["research"]
     n = n or cfg["topics_per_cycle"]
     pool = existing_titles()
-    heads = []
+    from agents import social
+    heads = social.trending()        # what India is watching/searching right now comes first
     for qy in SIGNAL_QUERIES:
         heads += news.search(qy, days=7, limit=8)
     seen, uniq = set(), []

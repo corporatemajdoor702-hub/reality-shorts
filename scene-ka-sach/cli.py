@@ -86,6 +86,12 @@ def main():
             print(f"{h}: {'AVAILABLE (no channel found)' if r else 'TAKEN' if r is False else 'cannot check (set YOUTUBE_API_KEY)'}")
     elif a.cmd == "excerpt-test":
         from production import excerpts, renderer
+        from agents import social
+        tr = social.trending()
+        print(f"trending items: {len(tr)}", *[t["title"][:110] for t in tr[:12]], sep="\n  ")
+        own = social.own_videos(a.subject, limit=1)
+        print("own-video source:", [(o["publisher"], o["url"], len(o["text"])) for o in own],
+              (own[0]["text"][:400] if own else ""))
         src = excerpts.find_source(a.subject)
         print("source:", src)
         if not src:
@@ -148,6 +154,9 @@ def autopilot(prefer: str) -> int:
     if control.emergency() or control.paused():
         report["stopped"] = "paused/emergency stop"
     else:
+        if not control.get("social_first_v1"):  # once: owner wants trending social topics, not the old news queue
+            db.ex("UPDATE topics SET status='candidate' WHERE status IN ('selected','researched') AND parent_topic_id IS NULL")
+            control.set("social_first_v1", "done")
         if prefer == "long":
             for name in ("analytics", "weekly_report"):
                 report[name] = jobs.run(name)

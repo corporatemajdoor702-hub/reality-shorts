@@ -71,7 +71,9 @@ audio:
   music_db: -22             # bed level under narration (before ducking)
 
 research:
-  mode: auto                # auto (grounded search, falls back to rss) | grounded | rss
+  mode: rss                 # rss = social trends (YouTube trending, Google Trends) + news feeds, verbatim-checked
+                            #       articles and the person's own video transcripts (owner choice 2026-12-07)
+                            # auto (grounded search, falls back to rss) | grounded
   topics_per_cycle: 20
   produce_per_cycle: 3
   shorts_per_topic: 4       # independent Short angles generated per long topic

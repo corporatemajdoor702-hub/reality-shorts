@@ -28,6 +28,9 @@ def trust_of(url: str) -> str:
     d = domain(url)
     if any(d.endswith(x) for x in cfg["low_trust_domains"]):
         return "low"
+    from agents import social
+    if url in social.OWN:  # the person's own YouTube video: primary source for what they said/did on camera
+        return "official"
     if any(h in url for h in OFFICIAL_HINTS):
         return "official"
     if any(d.endswith(x) for x in cfg["reputable_domains"]):
@@ -117,11 +120,29 @@ def rss_dossier(t: dict) -> dict:
     long = t["kind"] == "long"
     seeds = json.loads(t["seed_sources_json"] or "[]")
     seeds = [s if isinstance(s, dict) else {"url": s, "title": "", "publisher": "", "date": ""} for s in seeds]
+    from agents import social
+    from production.excerpts import channel_matches
     found = news.search(t.get("search_query") or t["subject"] or t["title"], days=365 * 3, limit=25)
-    arts, doms = [], set()
+    # the person's own recent videos first (their words, verbatim transcript), then trend seeds and articles
+    own = social.own_videos(t["subject"] or "", t["title"], limit=2 if long else 1)
+    arts, doms = list(own), {f"yt:{a['publisher']}" for a in own}
     for a in seeds + found:
+        if len(arts) >= (9 if long else 5):
+            break
+        if not a["url"].startswith("http") or trust_of(a["url"]) == "low":
+            continue
+        if "youtube.com/watch" in a["url"] or "youtu.be/" in a["url"]:
+            v = social.yt_source(a["url"])
+            if not v or not v["has_transcript"] or f"yt:YouTube: {v['channel']}" in doms:
+                continue
+            if channel_matches(t["subject"] or "", v["channel"]):
+                social.OWN.add(v["url"])
+            doms.add(f"yt:YouTube: {v['channel']}")
+            arts.append({"url": v["url"], "title": v["title"], "publisher": f"YouTube: {v['channel']}",
+                         "date": v["date"], "text": v["text"]})
+            continue
         dm = domain(a["url"])
-        if not a["url"].startswith("http") or dm in doms or trust_of(a["url"]) == "low":
+        if dm in doms:
             continue
         text = news.article_text(a["url"])
         news.polite_pause()
@@ -129,8 +150,6 @@ def rss_dossier(t: dict) -> dict:
             continue
         doms.add(dm)
         arts.append({**a, "text": text})
-        if len(arts) >= (9 if long else 5):
-            break
     if len(arts) < (3 if long else 2):
         return {"summary": "", "claims": [], "timeline": [], "people": [], "privacy_flags": [],
                 "open_questions": [f"only {len(arts)} readable articles found"]}
