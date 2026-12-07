@@ -18,6 +18,7 @@ on:
     branches: [claude/scene-ka-sach]   # setup branch: integration check; commit message [run-autopilot] = full PRIVATE test
 permissions:
   contents: write
+  issues: write   # owner tips: read "Tip" issues, comment and close them
 concurrency: scene-ka-sach
 jobs:
   autopilot:

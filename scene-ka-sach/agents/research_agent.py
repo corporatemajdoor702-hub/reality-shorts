@@ -120,8 +120,9 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
     cfg = settings()["research"]
     n = n or cfg["topics_per_cycle"]
     pool = existing_titles()
-    from agents import social
-    heads = social.trending()        # what India is watching/searching right now comes first
+    from agents import social, tips
+    issues = tips.open_tips()
+    heads = tips.signals(issues) + social.trending()   # owner's tips first, then what India is watching/searching
     for qy in SIGNAL_QUERIES:
         heads += news.search(qy, days=7, limit=8)
     seen, uniq = set(), []
@@ -138,7 +139,7 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
     res = llm.complete("research_topics_rss", prompts.RESEARCH_SYSTEM, prompts.RSS_RESEARCH_PROMPT.format(
         today=today, headlines=lines, existing="\n".join(pool[:120]) or "(none)", n=n))
     items = res.data if isinstance(res.data, list) else res.data.get("topics", [])
-    ids = []
+    ids, used_tips = [], {}
     for it in items:
         if not it.get("title") or is_duplicate(it["title"], it.get("subject", ""), pool):
             continue
@@ -147,6 +148,11 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
             continue  # not anchored on a real headline -> discard
         it["seed_sources"] = [h["url"] for h in hs]
         score, scores = rescore(it, pool, [])
+        tip_ids = {h["tip_issue"] for h in hs if h.get("tip_issue")}
+        if tip_ids:
+            score += cfg.get("tip_bonus", 3)
+            for n in tip_ids:
+                used_tips.setdefault(n, []).append(it["title"])
         tid = db.ex("INSERT INTO topics(title,normalized,subject,category,angle,kind,scores_json,score,sensitivity,seed_sources_json,search_query) "
                     "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                     (it["title"], normalize(it["title"]), it.get("subject"), it.get("category"), it.get("angle"),
@@ -154,6 +160,10 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
                      it.get("sensitivity", "low"), db.jdump(hs), it.get("search_query") or it.get("subject")))
         pool.append(it["title"])
         ids.append(tid)
+    try:
+        tips.report(issues, used_tips)
+    except Exception as e:  # noqa: BLE001
+        log.warning("could not update tip issues: %s", e)
     db.event("info", "research", f"RSS cycle added {len(ids)} candidates from {len(items)} ideas / {len(uniq)} headlines")
     return ids
 

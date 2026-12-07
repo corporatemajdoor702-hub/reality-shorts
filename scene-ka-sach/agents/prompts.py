@@ -154,7 +154,9 @@ Return ONLY JSON:
 RSS_RESEARCH_PROMPT = """Today is {today} (IST). Below are REAL items (numbered): what is TRENDING on Indian social media
 right now (YouTube trending videos with view counts, Google Trends searches) plus entertainment news headlines,
 and topics we already covered. Propose up to {n} story ideas for SCENE KA SACH. PREFER what is trending on
-social media (creators, influencers, reality-TV moments, viral videos people are talking about). Each idea MUST
+social media (creators, influencers, reality-TV moments, viral videos people are talking about). Items marked
+[OWNER TIP #n] were sent by the channel owner: build an idea on EACH of them first if it involves a real public
+figure and something checkable (the owner note says what it is about). Each idea MUST
 be anchored on one or more numbered items (cite their numbers) — do not invent events. Evergreen
 career/backstory angles about the people in these items are welcome. The subject must be a real public figure
 or creator; never a private person who went viral. For "subject" give the person's name as on their own channel

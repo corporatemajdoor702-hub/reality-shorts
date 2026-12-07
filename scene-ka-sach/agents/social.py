@@ -96,27 +96,40 @@ def _json3_text(p: Path) -> str:
     return re.sub(r"\s+", " ", " ".join(w for w in words if w.strip())).strip()
 
 
-def yt_source(url: str) -> dict | None:
-    """{title, channel, date, text} of a YouTube video: description + captions (Hindi/English, manual or auto)."""
+def yt_source(url: str, captions: bool = True) -> dict | None:
+    """{title, channel, date, text} of a video (YouTube, or an Instagram/Facebook Reel if yt-dlp can read it):
+    description + captions. Caption languages are tried one at a time (hi first): YouTube answers 429 when many
+    caption tracks are requested at once from a cloud IP."""
     from production.excerpts import _ytdlp
     if env("SSK_OFFLINE") == "1":
         return None
     with tempfile.TemporaryDirectory() as td:
-        r = _ytdlp(["--skip-download", "--write-info-json", "--write-subs", "--write-auto-subs",
-                    "--sub-langs", "hi,hi-orig,en,en-orig,en-IN", "--sub-format", "json3",
-                    "-o", str(Path(td) / "v.%(ext)s"), url], timeout=120)
+        r = _ytdlp(["--skip-download", "--write-info-json", "-o", str(Path(td) / "v.%(ext)s"), url], timeout=120)
         info_p = Path(td) / "v.info.json"
         if not info_p.exists():
-            log.warning("transcript unavailable for %s: %s", url, r.stderr.strip()[-200:])
+            log.warning("video info unavailable for %s: %s", url, r.stderr.strip()[-200:])
             return None
         info = json.loads(info_p.read_text(encoding="utf-8"))
-        subs = sorted(Path(td).glob("v.*.json3"), key=lambda p: (".hi" not in p.name, "orig" not in p.name))
-        caption = _json3_text(subs[0]) if subs else ""
+        caption = ""
+        if captions and "youtube" in (info.get("extractor") or "").lower():
+            have = set(info.get("subtitles") or {}) | set(info.get("automatic_captions") or {})
+            for lang in [x for x in ("hi", "hi-orig", "en", "en-orig", "en-IN") if x in have][:3]:
+                _ytdlp(["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", lang,
+                        "--sub-format", "json3", "-o", str(Path(td) / "c.%(ext)s"), url], timeout=90)
+                got = sorted(Path(td).glob("c.*.json3"))
+                caption = _json3_text(got[0]) if got else ""
+                if caption:
+                    break
     d = info.get("upload_date") or ""
-    text = (f"VIDEO TITLE: {info.get('title', '')}\nCHANNEL: {info.get('channel') or info.get('uploader', '')}\n"
+    who = info.get("channel") or info.get("uploader") or ""
+    text = (f"VIDEO TITLE: {info.get('title', '')}\nCHANNEL: {who}\n"
             f"DESCRIPTION: {(info.get('description') or '')[:2500]}\nTRANSCRIPT: {caption}")
-    return {"url": _watch(info["id"]), "title": info.get("title", ""), "channel": info.get("channel") or info.get("uploader", ""),
-            "date": f"{d[:4]}-{d[4:6]}-{d[6:]}" if len(d) == 8 else "", "text": text, "has_transcript": bool(caption)}
+    page = info.get("webpage_url") or url
+    if "youtube" in (info.get("extractor") or "").lower() and info.get("id"):
+        page = _watch(info["id"])
+    return {"url": page, "title": info.get("title", ""), "channel": who,
+            "date": f"{d[:4]}-{d[4:6]}-{d[6:]}" if len(d) == 8 else "", "text": text, "has_transcript": bool(caption),
+            "description": info.get("description") or "", "platform": info.get("extractor_key") or ""}
 
 
 def own_videos(subject: str, title: str = "", limit: int = 2) -> list[dict]:

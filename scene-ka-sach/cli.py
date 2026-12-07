@@ -160,8 +160,9 @@ def autopilot(prefer: str) -> int:
         if prefer == "long":
             for name in ("analytics", "weekly_report"):
                 report[name] = jobs.run(name)
-            if not db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL"):
-                report["research"] = jobs.run("research")
+            from agents import tips
+            if tips.open_tips() or not db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL"):
+                report["research"] = jobs.run("research")   # owner tips are always researched straight away
         from workflows import carry
         try:
             report["restored"] = carry.restore()   # videos finished earlier but not yet uploaded (quota/outage)
