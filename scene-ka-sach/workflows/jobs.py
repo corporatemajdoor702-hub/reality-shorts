@@ -34,7 +34,11 @@ def produce_next(prefer: str = "long"):
     if not control.get("refusal_retry_v2"):  # once: topics refused before model fallback existed get another try
         db.ex("UPDATE topics SET status='researched' WHERE status='held' AND hold_reason LIKE 'model refused%'")
         control.set("refusal_retry_v2", "done")
+    if not control.get("short_only_unhold_v1"):  # once: 'short only' notes were wrongly stored as hold reasons
+        db.ex("UPDATE topics SET hold_reason=NULL WHERE status IN ('researched','scripted') AND hold_reason LIKE 'short only:%'")
+        control.set("short_only_unhold_v1", "done")
     min_score = settings()["research"]["min_score"]
+    made, res = [], {}
     for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one
         # resume a topic whose dossier already passed (e.g. scripting failed last run), else the next selected one
         t = (db.one("SELECT id FROM topics WHERE status='researched' AND parent_topic_id IS NULL "
@@ -44,19 +48,30 @@ def produce_next(prefer: str = "long"):
              or db.one("SELECT id FROM topics WHERE status='candidate' AND parent_topic_id IS NULL AND score>=? "
                        "AND created_at >= datetime('now','-3 days') ORDER BY score DESC LIMIT 1", (min_score,)))
         if not t:
-            return {"skipped": "no selected topics — run research"}
+            break
         try:
             res = pipeline.produce_topic(t["id"])
         except Exception as e:  # e.g. Gemini daily allowance spent during the dossier: stop cleanly, retry next run
             log.warning("topic %s not produced: %s", t["id"], e)
             db.ex("UPDATE topics SET status='selected' WHERE id=? AND status='researching'", (t["id"],))
-            return {"skipped": f"topic {t['id']}: {e}"[:400]}
+            out = {"skipped": f"topic {t['id']}: {e}"[:400]}
+            return {**out, "made": made} if made else out
         vids = res.get("videos") or []
-        if vids and db.one(f"SELECT 1 FROM videos WHERE id IN ({','.join('?' * len(vids))}) AND stage!='failed'", tuple(vids)):
-            return res
+        ok = db.q(f"SELECT id, kind FROM videos WHERE id IN ({','.join('?' * len(vids)) or 'NULL'}) AND stage!='failed'",
+                  tuple(vids))
+        if ok:
+            made.append(res)
+            if any(v["kind"] == "long" for v in ok):
+                break  # the daily long video exists
+            continue  # story was only good enough for a Short: keep looking for today's long video
         topic_row = db.one("SELECT status FROM topics WHERE id=?", (t["id"],))
         if vids and topic_row and topic_row["status"] not in ("held", "rejected"):
-            return res  # failed for a non-topic reason (quota/API): don't burn the next topics this run
+            break  # failed for a non-topic reason (quota/API): don't burn the next topics this run
+    if made:
+        return made[0] if len(made) == 1 else {"topics": [m.get("topic") for m in made],
+                                               "videos": [v for m in made for v in m.get("videos", [])]}
+    if not t:
+        return {"skipped": "no selected topics — run research"}
     return {"skipped": "top topics failed fact-check", "last": res}
 
 

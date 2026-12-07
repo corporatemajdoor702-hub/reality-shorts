@@ -103,8 +103,9 @@ def build_dossier(topic_id: int) -> dict:
                    None if s["reachable"] is None else int(s["reachable"]), s["trust"]))
     verdict, reason = verdict_for(topic_id, d)
     new_status = {"ready": "researched", "hold": "held", "reject": "rejected"}[verdict]
+    # a 'ready' verdict's note (e.g. "short only: ...") is information, not a hold: the gate holds on hold_reason
     db.ex("UPDATE topics SET status=?, hold_reason=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-          (new_status, reason, topic_id))
+          (new_status, None if verdict == "ready" else reason, topic_id))
     path = write_markdown(topic_id, d, verdict, reason)
     db.event("info" if verdict == "ready" else "warn", "factcheck", f"topic {topic_id}: {verdict} {reason or ''}", str(path))
     return {"verdict": verdict, "reason": reason, "dossier": d, "path": str(path)}
