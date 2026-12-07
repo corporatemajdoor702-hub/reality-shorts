@@ -55,7 +55,9 @@ rise, major public developments, controversies (only documented ones), business/
 publicly documented — never estimate net worth from gossip sites), current situation.
 
 For each claim give 1-3 sources with the exact URL, publisher, publication date and a short supporting excerpt
-or paraphrase of what the page says. Prefer reputable publications and primary sources (official interviews,
+or paraphrase of what the page says. A long video needs at least 6 DIFFERENT reputable publishers across all
+claims (e.g. Hindustan Times, Indian Express, NDTV, India Today, Times of India, Mint, Economic Times, The Hindu,
+Moneycontrol, Forbes India, BBC); spread citations instead of reusing one site. Prefer reputable publications and primary sources (official interviews,
 verified accounts, show/channel official pages, company filings).
 
 Return ONLY JSON:

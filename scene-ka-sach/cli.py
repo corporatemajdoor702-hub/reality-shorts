@@ -153,12 +153,21 @@ def autopilot(prefer: str) -> int:
                 report[name] = jobs.run(name)
             if not db.one("SELECT id FROM topics WHERE status='selected' AND parent_topic_id IS NULL"):
                 report["research"] = jobs.run("research")
+        from workflows import carry
+        try:
+            report["restored"] = carry.restore()   # videos finished earlier but not yet uploaded (quota/outage)
+        except Exception as e:  # noqa: BLE001
+            report["restored"] = {"error": str(e)[:200]}
         report["produce"] = jobs.produce_next(prefer)
         try:
             report["publish"] = pipeline.publish_due(private_test=not report["autonomous"])
         except Exception as e:  # noqa: BLE001
             report["publish_error"] = str(e)
         report["comments"] = jobs.run("post_comments")
+        try:
+            report["parked_for_next_run"] = carry.park()
+        except Exception as e:  # noqa: BLE001
+            report["parked_for_next_run"] = {"error": str(e)[:200]}
         try:
             from production import excerpts
             report["copyright_check"] = excerpts.check_strikes()

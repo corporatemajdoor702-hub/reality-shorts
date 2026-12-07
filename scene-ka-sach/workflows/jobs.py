@@ -29,7 +29,7 @@ def produce_next(prefer: str = "long"):
         return {"shorts": made} if made else {"skipped": "no queued Short angles"}
     # a topic whose long video failed (e.g. API hiccup while scripting) goes back to 'researched' for a retry
     db.ex("UPDATE topics SET status='researched', updated_at=CURRENT_TIMESTAMP WHERE status='scripted' "
-          "AND parent_topic_id IS NULL AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.topic_id=topics.id "
+          "AND parent_topic_id IS NULL AND kind='long' AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.topic_id=topics.id "
           "AND v.kind='long' AND v.stage!='failed')")
     if not control.get("refusal_retry_v2"):  # once: topics refused before model fallback existed get another try
         db.ex("UPDATE topics SET status='researched' WHERE status='held' AND hold_reason LIKE 'model refused%'")
