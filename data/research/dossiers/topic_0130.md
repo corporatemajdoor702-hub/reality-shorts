@@ -1,0 +1,74 @@
+# Research dossier — Global Blockbuster Se Political Target: S.S. Rajamouli Par Telangana BRS Ke Teekhe Hamle Ka Sach
+
+- Subject: S.S. Rajamouli
+- Angle: Global cinema ke poster boy S.S. Rajamouli par BRS netaon aur K. Kavitha ke trolled statements ke peeche ki regional politics aur Tollywood equation.
+- Verdict: **REJECT** insufficient research: 2 confirmed claims (< 10)
+
+## Summary
+Filmmaker S.S. Rajamouli attended the inauguration of the restored Sunnam Cheruvu lake in Madhapur, Hyderabad, where he praised Telangana Chief Minister A. Revanth Reddy as the 'Lake Man of Telangana' and commended HYDRAA's restoration efforts. His observation that earlier lake restorations were superficial drew intense political backlash from Bharat Rashtra Samithi (BRS) leaders, with MLA Kalvakuntla Sanjay calling him a sycophant and boot-licker. The controversy triggered political reactions across party lines, including defenses by Congress leaders and TRS/TRS splinter leaders, while Rajamouli has issued no clarification.
+
+## Claims
+
+| Key | Claim | Type | Status | Sources |
+|---|---|---|---|---|
+| C1 | Filmmaker S.S. Rajamouli attended the inauguration of the restored Sunnam Cheruvu in Madhapur as the chief guest. | fact | confirmed | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown)<br>[cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C2 | Sunnam Cheruvu in Hyderabad was developed and restored at a cost of ₹20 crore. | fact | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C3 | Following restoration and encroachment removals, Sunnam Cheruvu was reportedly expanded from 14 acres to 32 acres. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C4 | Rajamouli expressed astonishment at Sunnam Cheruvu's transformation, comparing it to computer-generated visuals. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C5 | Rajamouli praised Chief Minister Revanth Reddy for restoring lakes in Hyderabad and described him as the 'Lake Man of Telangana'. | fact | confirmed | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown)<br>[cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C6 | Rajamouli publicly remarked that Revanth Reddy's surname must be 'Guts'. | fact | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C7 | Rajamouli commended HYDRAA, remarking that Hyderabad owes the agency a lot. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C8 | Rajamouli characterized HYDRAA as an agency building tank bunds using the very stones thrown at it. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C9 | Rajamouli observed that previous lake cleaning activities were mostly superficial like decoration, sparking controversy. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C10 | BRS supporters took Rajamouli's remarks as a direct critique of their previous government's flagship lake restoration initiative, Mission Kakatiya. | opinion | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C11 | Mission Kakatiya served as a major lake and tank restoration initiative under the previous BRS regime. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+| C12 | BRS MLA Kalvakuntla Sanjay posted on X attacking Rajamouli, calling him a 'boot-licker' who compromised his principles for money. | allegation | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C13 | Kalvakuntla Sanjay stated he previously respected Rajamouli's work but now considered him a sycophant. | opinion | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C14 | Kalvakuntla Sanjay's public attack came as a direct reaction to Rajamouli praising Revanth Reddy for restoring lakes and clearing encroachments. | fact | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C15 | Telangana Rakshana Sena president Kalvakuntla Kavitha condemned MLA Sanjay's remarks against Rajamouli. | fact | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C16 | Kalvakuntla Kavitha stated that BRS leaders show intolerance whenever questioned or spoken against. | opinion | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C17 | Kalvakuntla Kavitha alleged that Rajamouli was subjected to coordinated attacks via Dubai-based BRS social media networks after praising the Chief Minister. | allegation | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C18 | TPCC president B. Mahesh Kumar Goud stated that Rajamouli's cinematic stature would not be lessened by BRS leaders' attacks. | opinion | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C19 | Mahesh Kumar Goud alleged that Hyderabad's lakes and hillocks had vanished during the BRS administration. | allegation | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C20 | Mahesh Kumar Goud asserted that calling Revanth Reddy the 'Lake Man of Telangana' is a point of pride for the state. | opinion | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C21 | Government whip Balmoor Venkat stated that verbal attacks on Rajamouli by BRS social media supporters were completely inappropriate. | opinion | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C22 | Balmoor Venkat stated that Rajamouli has elevated the Hyderabad film industry's prestige to an international platform. | fact | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C23 | Balmoor Venkat alleged that Dubai-based social media platforms operating under BRS working president K.T. Rama Rao (KTR) were spreading false narratives about Rajamouli. | allegation | unverified | [hyderabadmail.com](https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/) Sun, 06 Dec 2026 (unknown) |
+| C24 | Director S.S. Rajamouli has not released any clarification regarding the political row. | fact | unverified | [cinejosh.com](https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html) Sun, 06 Dec 2026 (unknown) |
+
+## Evidence notes
+- **C1** — Rajamouli attended the inauguration of the restored Sunnam Cheruvu in Madhapur on Saturday as the chief guest. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C1** — Rajamouli attended the inauguration of the restored Sunnam Cheruvu at Guttala Begumpet, Madhapur, on Saturday, December 5. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C2** — The Hyderabad lake was developed at a cost of ₹20 crore. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C3** — Revanth Reddy inaugurated the lake, which was reportedly expanded from 14 acres to 32 acres following restoration and the removal of encroachments. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C4** — Rajamouli was surprised by the transformation and compared its appearance to computer generated visuals. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C5** — Speaking at the event, Rajamouli praised Revanth Reddy for restoring the city’s lakes and described him as the “Lake Man of Telangana”. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C5** — His description of Revanth Reddy as the 'Lake Man of Telangana' attracted applause at the event, but another comment about how lakes were cleaned earlier has drawn criticism from BRS supporters. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C6** — He also remarked, “Revanth Reddy’s surname must be Guts.” (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C7** — Praising HYDRAA's efforts, Rajamouli remarked that Hyderabad owed the agency a lot. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C8** — He also described HYDRAA as an organisation building tank bunds with the very stones thrown at it. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C9** — However, his observation that earlier lake cleaning activities were mostly superficial, like decoration, became the talking point. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C10** — BRS supporters interpreted these remarks as a criticism of their government's earlier initiatives, particularly Mission Kakatiya. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C11** — Mission Kakatiya was also an important lake and tank restoration programme during the previous BRS regime. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+- **C12** — Calling Rajamouli a “boot-licker”, Sanjay posted on X that the filmmaker had compromised his principles for money. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C13** — Reacting to the comments, Sanjay said he had respected Rajamouli for his work as a filmmaker but had now realised that he was merely a “boot-licker” and a sycophant. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C14** — The remarks came after Rajamouli praised Chief Minister A Revanth Reddy for taking steps to restore lakes in Hyderabad and remove encroachments. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C15** — Telangana Rakshana Sena president Kalvakuntla Kavitha criticised Sanjay’s remarks. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C16** — She said BRS leaders were becoming intolerant whenever anyone questioned them or spoke against the party. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C17** — She also alleged that Rajamouli was being targeted through BRS social media platforms operating from Dubai after he praised Revanth Reddy. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C18** — Telangana Pradesh Congress Committee (TPCC) president B Mahesh Kumar Goud said Rajamouli’s stature as a filmmaker would not diminish because of criticism from BRS leaders. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C19** — Speaking informally to the media at the Congress Legislature Party (CLP) office on Sunday, he said lakes and hillocks in Hyderabad had disappeared during the BRS regime. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C20** — He said it was a matter of pride for Telangana that Revanth Reddy, who was working to protect nature, had been described as the “Lake Man of Telangana”. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C21** — In a statement, he said it was inappropriate for BRS social media supporters to launch verbal attacks on filmmaker Rajamouli. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C22** — He said Rajamouli had taken Hyderabad’s film industry’s reputation to the global stage. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C23** — Venkat alleged that social media platforms operating from Dubai under the direction of BRS working president KT Rama Rao (KTR) were spreading misinformation about the filmmaker. (https://hyderabadmail.com/brs-mla-sanjay-calls-rajamouli-boot-licker-revanth-reddy/)
+- **C24** — The director has not issued a clarification so far. (https://www.cinejosh.com/news/1/131782/ss-rajamouli-lake-man-comment-sparks-controversy.html)
+
+## Timeline
+- 2026-12-05: Chief Minister Revanth Reddy and S.S. Rajamouli attend the inauguration of the restored Sunnam Cheruvu in Madhapur; Rajamouli calls Revanth the 'Lake Man of Telangana'. (C1)
+- 2026-12-06: BRS MLA Kalvakuntla Sanjay posts on X calling Rajamouli a 'boot-licker', triggering counter-attacks from Kalvakuntla Kavitha, TPCC chief Mahesh Goud, and whip Balmoor Venkat. (C12)
+
+## Open questions (NOT to be stated as fact)
+- Will S.S. Rajamouli publicly clarify or respond to the BRS allegations?
+- Will the BRS leadership officially endorse or distance itself from MLA Kalvakuntla Sanjay's public remarks against Rajamouli?
+- 0 evidence quotes failed verbatim verification and were discarded
