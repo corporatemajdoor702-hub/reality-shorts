@@ -27,7 +27,10 @@ from database import db
 log = get("excerpts")
 BLOCK = re.compile(r"(t-series|zee|sony|colors|star ?plus|jio|hotstar|netflix|prime ?video|yash ?raj|dharma|"
                    r"eros|tips|saregama|aaj ?tak|ndtv|abp|india ?today|news|times ?now|republic|bollywood ?bubble|"
-                   r"filmygyan|pinkvilla|instant ?bollywood|viral ?bhayani|voompla)", re.I)
+                   r"filmygyan|pinkvilla|instant ?bollywood|viral ?bhayani|voompla|"
+                   # TV / reality shows: their channels belong to the broadcaster, never the person
+                   r"shark ?tank|bigg ?boss|roadies|splitsvilla|khatron|kbc|kaun ?banega|indian ?idol|dance ?deewane|"
+                   r"jhalak|laughter ?chefs|kapil ?sharma|mtv|star ?bharat|sab ?tv|&tv|tv ?show)", re.I)
 
 
 def cfg() -> dict:
@@ -52,7 +55,12 @@ def channel_matches(subject: str, channel: str) -> bool:
         return True
     if not subject or BLOCK.search(channel or ""):
         return False
-    toks = [t for t in _norm(subject).split() if len(t) >= 3]
+    names = [n.strip() for n in re.split(r"[()/,]|\baka\b", subject) if n.strip()]  # "Aarti Gill (OZiva / Shark Tank)"
+    return any(_name_match(n, ch) for n in names)
+
+
+def _name_match(name: str, ch: str) -> bool:
+    toks = [t for t in _norm(name).split() if len(t) >= 3]
     words = set(ch.split())
     squashed = ch.replace(" ", "")
     return bool(toks) and all(t in words or t in squashed for t in toks)
@@ -74,8 +82,9 @@ def find_source(subject: str, title: str = "") -> dict | None:
     """Most relevant public upload on the subject's own channel: {id, url, title, channel, duration}."""
     if not subject:
         return None
+    person = re.split(r"[(/,]", subject)[0].strip() or subject
     seen, cands = set(), []
-    for q in (f"{subject} {title}"[:120], f"{subject} vlog", subject):
+    for q in (f"{person} {title}"[:120], f"{person} vlog", f"{person} official", person):
         r = _ytdlp(["--flat-playlist", "--dump-json", f"ytsearch10:{q}"], timeout=90)
         if r.returncode != 0:
             log.warning("yt search failed (%s): %s", q, r.stderr.strip()[-300:])

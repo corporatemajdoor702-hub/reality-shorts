@@ -11,6 +11,10 @@ def test_only_the_subjects_own_channel_matches():
     assert not excerpts.channel_matches("Rohit Kalpanik", "Bollywood Bubble")
     assert not excerpts.channel_matches("Rohit Kalpanik", "Rohit Kalpanik - JioHotstar")   # OTT/studio names blocked
     assert not excerpts.channel_matches("", "Anything")
+    assert excerpts.channel_matches("Rohit Kalpanik (Kalpanik Foods / Demo Show)", "Rohit Kalpanik")
+    assert excerpts.channel_matches("Rohit Kalpanik (Kalpanik Foods)", "Kalpanik Foods")
+    assert not excerpts.channel_matches("Rohit Kalpanik (Demo Show India)", "Demo Show India News")
+    assert not excerpts.channel_matches("Rohit Kalpanik (Shark Tank India)", "Shark Tank India")   # broadcaster's show
 
 
 def test_moments_skip_intro_and_outro():
