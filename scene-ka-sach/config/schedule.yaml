@@ -24,3 +24,5 @@ slots:
   - {day: sunday   , kind: long,  time: "12:00"}
   - {day: sunday   , kind: short, time: "18:00"}
 lead_time_hours: 2         # upload at least this long before the slot (the daily run ends ~06:15 IST, so the 09:00 Short is reachable)
+catch_up_minutes: 30      # a slot of today missed (failed run, quota): publish the make-up this soon after upload
+catch_up_until: "21:00"   # ... but only until this time (IST); later it waits for the next regular slot
