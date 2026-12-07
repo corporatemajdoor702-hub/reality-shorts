@@ -142,7 +142,11 @@ def publish_due(private_test: bool = False) -> list[dict]:
     """Schedule ready videos into calendar slots. Public scheduling only when the gate passes."""
     control.check("publishing")
     results = []
-    for v in db.q("SELECT * FROM videos WHERE stage IN ('ready','held') AND youtube_id IS NULL ORDER BY id"):
+    # long videos first (the daily quota fits ~6 uploads; the long one matters most for watch hours), then Shorts
+    # with real clips, then the rest, oldest first
+    for v in db.q("SELECT * FROM videos WHERE stage IN ('ready','held') AND youtube_id IS NULL "
+                  "ORDER BY kind='long' DESC, EXISTS(SELECT 1 FROM assets a WHERE a.video_id=videos.id "
+                  "AND a.origin='youtube_excerpt') DESC, id"):
         # rendered files live only for one CI run; a video not uploaded in its own run cannot be uploaded later
         wd = Path(v["workdir"] or "")
         if not v["video_path"] or not Path(v["video_path"]).exists() or not (wd / "render.json").exists():
