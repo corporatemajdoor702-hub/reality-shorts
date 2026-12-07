@@ -174,7 +174,14 @@ social media (creators, influencers, reality-TV moments, viral videos people are
 [OWNER TIP #n] were sent by the channel owner: build an idea on EACH of them first if it involves a real public
 figure and something checkable (the owner note says what it is about). Each idea MUST
 be anchored on one or more numbered items (cite their numbers) — do not invent events. Evergreen
-career/backstory angles about the people in these items are welcome. The subject must be a real public figure
+career/backstory angles about the people in these items are welcome.
+NICHE (strict): Hindi/pan-India entertainment only — Bollywood, Hindi TV and reality shows (Bigg Boss Hindi,
+Roadies, Splitsvilla, Khatron Ke Khiladi, Shark Tank India, Indian Idol, Laughter Chefs...), and Indian
+YouTubers/influencers with a national following. SKIP: sports, politics/politicians, regional-language shows
+(Bigg Boss Kannada/Bangla/Telugu...), faceless/animation/skit channels, foreign content, generic industry trends.
+format_fit "long" ONLY for a story with wide national coverage (an ongoing saga across several episodes/posts, or
+covered by many outlets) — otherwise "short". Aim for at least 3 "long" ideas.
+The subject must be a real public figure
 or creator; never a private person who went viral. For "subject" give the person's name as on their own channel
 (e.g. "Sourav Joshi", not "Sourav Joshi Vlogs fans").
 

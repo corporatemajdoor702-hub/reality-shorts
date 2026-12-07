@@ -162,6 +162,10 @@ def autopilot(prefer: str) -> int:
         if not control.get("social_first_v1"):  # once: owner wants trending social topics, not the old news queue
             db.ex("UPDATE topics SET status='candidate' WHERE status IN ('selected','researched') AND parent_topic_id IS NULL")
             control.set("social_first_v1", "done")
+        if not control.get("niche_reset_v1"):  # once: 7 Dec trend research picked sports/politics/regional topics
+            db.ex("UPDATE topics SET status='skipped' WHERE status IN ('candidate','selected') AND parent_topic_id IS NULL "
+                  "AND created_at >= '2026-12-07'")
+            control.set("niche_reset_v1", "done")
         if prefer == "long":
             for name in ("analytics", "weekly_report"):
                 report[name] = jobs.run(name)
