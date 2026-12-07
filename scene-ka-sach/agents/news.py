@@ -39,9 +39,36 @@ def _feed(url: str) -> list[dict]:
     return out
 
 
+_PUB_CACHE: list[dict] | None = None
+
+
+def publisher_items() -> list[dict]:
+    """Latest items from the entertainment RSS feeds of publishers on our trusted list (config research.publisher_feeds).
+    Their links are ordinary article pages, unlike Google News redirect links. Fetched once per run."""
+    global _PUB_CACHE
+    if _PUB_CACHE is None:
+        from core.config import settings
+        _PUB_CACHE = []
+        for url in settings()["research"].get("publisher_feeds", []):
+            got = _feed(url)
+            for g in got:
+                g.setdefault("publisher", "")
+                g["publisher"] = g["publisher"] or urllib.parse.urlparse(url).netloc.replace("www.", "")
+            _PUB_CACHE += got
+        log.info("publisher feeds: %d items", len(_PUB_CACHE))
+    return _PUB_CACHE
+
+
+def _mentions(item: dict, query: str) -> bool:
+    toks = [t for t in norm(query).split() if len(t) >= 4]
+    title = norm(item["title"])
+    return bool(toks) and sum(t in title for t in toks) >= min(2, len(toks))
+
+
 def search(query: str, days: int = 30, limit: int = 20) -> list[dict]:
     q = urllib.parse.quote(f"{query} when:{days}d")
-    items = _feed(f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&cc=in")
+    items = [i for i in publisher_items() if _mentions(i, query)]   # directly readable publisher links first
+    items += _feed(f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&cc=in")
     items += _feed(f"https://news.google.com/rss/search?hl=en-IN&gl=IN&ceid=IN:en&q={q}")
     seen, out = set(), []
     for i in items:

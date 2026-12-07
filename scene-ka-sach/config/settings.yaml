@@ -73,6 +73,21 @@ audio:
   music_db: -22             # bed level under narration (before ducking)
 
 research:
+  publisher_feeds:          # entertainment RSS of trusted publishers: direct, readable article links
+    - https://www.pinkvilla.com/rss.xml
+    - https://www.bollywoodhungama.com/feed/
+    - https://www.filmibeat.com/rss/filmibeat-bollywood-fb.xml
+    - https://www.filmibeat.com/rss/filmibeat-television-fb.xml
+    - https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml
+    - https://www.hindustantimes.com/feeds/rss/entertainment/tv/rssfeed.xml
+    - https://www.indiatoday.in/rss/1206578
+    - https://feeds.feedburner.com/ndtvmovies-latest
+    - https://www.news18.com/commonfeeds/v1/eng/rss/movies.xml
+    - https://www.koimoi.com/feed/
+    - https://www.freepressjournal.in/stories.rss?section=entertainment
+    - https://www.mid-day.com/Resources/midday/rss/entertainment.xml
+    - https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms
+    - https://indianexpress.com/section/entertainment/feed/
   mode: rss                 # rss = social trends (YouTube trending, Google Trends) + news feeds, verbatim-checked
                             #       articles and the person's own video transcripts (owner choice 2026-12-07)
                             # auto (grounded search, falls back to rss) | grounded

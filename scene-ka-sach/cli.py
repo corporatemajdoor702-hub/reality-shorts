@@ -93,6 +93,14 @@ def main():
         own = social.own_videos(a.subject, limit=1)
         print("own-video source:", [(o["publisher"], o["url"], len(o["text"])) for o in own],
               (own[0]["text"][:400] if own else ""))
+        from agents import news
+        from core.config import settings as _s
+        for fu in _s()["research"].get("publisher_feeds", []):
+            print(f"  feed {len(news._feed(fu)):3d} items  {fu}")
+        hits = news.search(f"{a.aired or a.subject} bigg boss", days=60, limit=25)
+        readable = [h for h in hits if len(news.article_text(h["url"])) >= 600]
+        print(f"news search: {len(hits)} results, {len(readable)} readable:",
+              [h["publisher"] or h["url"][:40] for h in readable][:12])
         if a.aired:
             sv = social.show_videos(a.aired, limit=2)
             print("aired sources:", [(o["publisher"], o["title"][:70], len(o["text"])) for o in sv])
