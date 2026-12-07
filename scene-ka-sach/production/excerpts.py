@@ -2,8 +2,9 @@
 
 The owner turned this on 2026-12-06 and accepted the copyright risk (Content ID claims, possible strikes).
 Limits, enforced here:
-  * source = a video on the channel of the person the story is about (channel name matches the subject),
-    never films, TV/OTT or news channels (unless the owner adds a channel to excerpts.allow_channels)
+  * source = a video on the channel of the person the story is about (channel name matches the subject); if none,
+    and excerpts.show_clips is on (owner choice 2026-12-07), an official broadcaster upload about them
+    (Colors, JioHotstar, Sony, MTV...). Never films, news or fan/gossip channels.
   * each cut 3-6 s, all cuts <= excerpts.max_share of the video, narration always over it
     (clip's own sound kept quietly underneath at excerpts.audio_db, so the moment feels real)
   * shown inside a frame with a visible "Clip: <channel> / YouTube" credit; the source URL goes in the description
@@ -114,6 +115,29 @@ def find_sources(subject: str, title: str = "", limit: int = 3) -> list[dict]:
     return cands[:limit]
 
 
+def find_show_source(subject: str, title: str = "") -> dict | None:
+    """An official broadcaster upload (episode clip / promo) about the subject. Owner turned this on 2026-12-07
+    (excerpts.show_clips); higher Content ID risk than the person's own channel."""
+    from agents.social import BROADCASTERS
+    if not subject or not cfg().get("show_clips"):
+        return None
+    person = re.split(r"[(/,]", subject)[0].strip()
+    toks = [t for t in _norm(person).split() if len(t) >= 3]
+    for q in (f"{person} {title}"[:120], f"{person} episode", person):
+        r = _ytdlp(["--flat-playlist", "--dump-json", f"ytsearch12:{q}"], timeout=90)
+        for line in r.stdout.splitlines() if r.returncode == 0 else []:
+            try:
+                j = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            ch = (j.get("channel") or j.get("uploader") or "").strip()
+            dur = j.get("duration") or 0
+            if BROADCASTERS.match(ch) and all(t in _norm(j.get("title", "")) for t in toks[:2]) and 30 <= dur <= 4 * 3600:
+                return {"id": j["id"], "url": f"https://www.youtube.com/watch?v={j['id']}", "title": j.get("title", ""),
+                        "channel": ch, "duration": float(dur)}
+    return None
+
+
 def moments(duration: float, n: int, clip: float) -> list[float]:
     """n start times spread over the middle of the video (skip intros/outros, where sponsor reads usually are)."""
     lo, hi = duration * 0.15, max(duration * 0.85 - clip, duration * 0.15)
@@ -146,7 +170,7 @@ def plan(scenes: list[dict], slots: list[float], subject: str, title: str, workd
     lo, hi = float(c.get("min_seconds", 3)), float(c.get("max_seconds", 6))
     budget = sum(slots) * float(c.get("max_share", 0.25))
     try:
-        src = find_source(subject, title)
+        src = find_source(subject, title) or find_show_source(subject, title)
     except Exception as e:  # noqa: BLE001 - network/tool problems must never break a render
         log.warning("excerpt source search failed: %s", e)
         return {}

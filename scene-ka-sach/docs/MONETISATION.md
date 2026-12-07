@@ -43,7 +43,9 @@ What **you** should add before applying, because these weigh heavily in human re
    repetitive. Reviewers sample your most-watched and newest videos.
 
 ### Credited YouTube excerpts (turned on by the owner, 2026-12-06)
-Videos may include 3–6 s clips from the subject's **own** YouTube uploads. Each clip is framed, muted,
+Videos may include 3–6 s clips from the subject's **own** YouTube uploads, or (owner choice, 2026-12-07)
+from official show uploads (Colors, JioHotstar, Sony, MTV…) when the person has no channel of their own.
+Broadcasters run Content ID actively, so Bigg Boss-type videos are the likeliest to get claims. Each clip is framed, muted,
 narrated over and credited ("Clip: Channel / YouTube"), and all clips together stay under 25% of a video.
 The owner accepted the risk. What can still happen:
 - **Content ID claim:** the clip owner gets that video's ad revenue, or the video is blocked in some

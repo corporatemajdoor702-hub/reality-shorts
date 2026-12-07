@@ -66,3 +66,8 @@ def test_long_scene_is_filled_with_several_cuts_and_clip_scenes_come_first(monke
     out = excerpts.plan(scenes, [16.0] * 10, "Rohit Kalpanik", "", tmp_path, None)
     assert list(out) == [7]
     assert len(out[7]["parts"]) == 3 and abs(out[7]["seconds"] - 16.0) < 1e-6
+
+
+def test_show_clips_need_the_switch(monkeypatch):
+    monkeypatch.setattr(excerpts, "cfg", lambda: {"show_clips": False})
+    assert excerpts.find_show_source("Rohit Kalpanik") is None

@@ -49,6 +49,8 @@ excerpts:            # credited clips from the subject's OWN YouTube uploads; ow
   min_seconds: 3
   max_seconds: 6
   audio_db: -16       # clip's own sound under the narration (0 = full volume). Louder = more Content ID matches
+  show_clips: true    # owner 2026-12-07: if the person has no own channel, use official show uploads (Colors,
+                      # JioHotstar, Sony, MTV...). Higher Content ID risk (broadcasters claim actively)
   allow_channels: []  # extra channel names allowed as sources (e.g. an official show channel). Empty = subject's own only
 visuals:
   video_broll: true   # 'stock' scenes use licensed Pexels video clips (needs free PEXELS_API_KEY)

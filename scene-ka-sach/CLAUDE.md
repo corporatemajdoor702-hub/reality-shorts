@@ -14,6 +14,7 @@
 - Every paid call: `budget.guard()` before, `budget.record()` after. New paid services start with cap 0.
 - Every external asset goes through `visuals.record_asset()` with its licence; unknown licence => held.
   Exception the owner chose: `production/excerpts.py` credited clips from the subject's own YouTube channel
+  (or, with `excerpts.show_clips`, official broadcaster uploads)
   (limits in config `excerpts:`); usage_ok only while excerpts are enabled and not paused.
 - Secrets only via `.env`; never commit `.env`, `config/client_secret*.json`, `config/youtube_token.json`.
 - Demo/test content uses the fictional "Rohit Kalpanik" and example.org/.net sources — never real people.
