@@ -15,6 +15,8 @@ def test_only_the_subjects_own_channel_matches():
     assert excerpts.channel_matches("Rohit Kalpanik (Kalpanik Foods)", "Kalpanik Foods")
     assert not excerpts.channel_matches("Rohit Kalpanik (Demo Show India)", "Demo Show India News")
     assert not excerpts.channel_matches("Rohit Kalpanik (Shark Tank India)", "Shark Tank India")   # broadcaster's show
+    assert not excerpts.channel_matches("Rohit Kalpanik", "Rohit Kalpanik Films")                   # film company
+    assert not excerpts.channel_matches("Rohit Kalpanik", "Rohit Kalpanik Music")
 
 
 def test_moments_skip_intro_and_outro():

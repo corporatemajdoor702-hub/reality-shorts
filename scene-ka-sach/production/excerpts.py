@@ -31,7 +31,9 @@ BLOCK = re.compile(r"(t-series|zee|sony|colors|star ?plus|jio|hotstar|netflix|pr
                    r"filmygyan|pinkvilla|instant ?bollywood|viral ?bhayani|voompla|"
                    # TV / reality shows: their channels belong to the broadcaster, never the person
                    r"shark ?tank|bigg ?boss|roadies|splitsvilla|khatron|kbc|kaun ?banega|indian ?idol|dance ?deewane|"
-                   r"jhalak|laughter ?chefs|kapil ?sharma|mtv|star ?bharat|sab ?tv|&tv|tv ?show)", re.I)
+                   r"jhalak|laughter ?chefs|kapil ?sharma|mtv|star ?bharat|sab ?tv|&tv|tv ?show|"
+                   # film companies / music labels: films are never a clip source
+                   r"films?\b|productions?|pictures|studios?|entertainment|music|records|movies)", re.I)
 
 
 def cfg() -> dict:
