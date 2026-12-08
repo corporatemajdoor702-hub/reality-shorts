@@ -43,6 +43,11 @@ instagram:
   enabled: true            # posts each YouTube Short as a Reel at the same slot (needs IG_ACCESS_TOKEN secret)
   graph_version: v23.0
   extra_hashtags: [SceneKaSach, Bollywood, RealityTV, BiggBoss, IndianInfluencers]
+mascot:              # the channel's own ORIGINAL cartoon host (production/mascot.py), lip-synced to the narration
+  enabled: true
+  size_short: 240
+  size_long: 250
+
 excerpts:            # credited clips from the subject's OWN YouTube uploads; owner accepted the copyright risk 2026-12-06
   enabled: true
   max_share: 0.25     # all excerpts together <= 25% of a video

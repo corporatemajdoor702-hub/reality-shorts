@@ -11,7 +11,7 @@ from pathlib import Path
 from core import control
 from core.config import ROOT, settings
 from core.log import get
-from production import audio_lib, excerpts, subtitles, visuals
+from production import mascot, audio_lib, excerpts, subtitles, visuals
 from production import brand as B
 
 log = get("render")
@@ -38,12 +38,15 @@ def motion(i: int, W: int, H: int, D: float, kind: str) -> str:
     Wb, Hb = int(W * 1.12) // 2 * 2, int(H * 1.12) // 2 * 2
     r = 1 / 1.12
     mode = i % 4
+    beat = 2.6 if kind == "short" else 3.6
+    # punch-in cut every beat on longer stills (zoom jumps 8% and back) so the picture never sits still
+    punch = f"*(1+0.08*mod(floor(t/{beat}),2))" if D > beat * 1.6 else ""
     if mode == 0:   # slow push-in
-        z = f"({r:.4f}+{1 - r:.4f}*t/{D:.3f})"
+        z = f"({r:.4f}+{1 - r:.4f}*t/{D:.3f}){punch}"
         return (f"scale=w='max({W},2*trunc(({Wb}*{z}+3)/2))':h='max({H},2*trunc(({Hb}*{z}+3)/2))':eval=frame,"
                 f"crop={W}:{H}")
     if mode == 2:   # slow pull-out
-        z = f"(1-{1 - r:.4f}*t/{D:.3f})"
+        z = f"(1-{1 - r:.4f}*t/{D:.3f}){punch}"
         return (f"scale=w='max({W},2*trunc(({Wb}*{z}+3)/2))':h='max({H},2*trunc(({Hb}*{z}+3)/2))':eval=frame,"
                 f"crop={W}:{H}")
     if mode == 1:   # pan right
@@ -197,9 +200,21 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     li = n
     ly = 220 if kind == "short" else 36
     fl.append(f"[{li}:v]format=rgba,colorchannelmixer=aa=0.85[logo]")
-    fl.append(f"[{cur}][logo]overlay=x=W-w-36:y={ly}:shortest=1,subtitles='{_esc(ass)}':fontsdir='{_esc(FONTS_DIR)}'[main]")
     ai = n + 1
     cmd += ["-i", str(mix)]
+    host = ""
+    if (settings().get("mascot") or {}).get("enabled"):
+        try:  # the channel's own animated cartoon host, lip-synced to the narration (never breaks the render)
+            size = (settings()["mascot"].get("size_short", 240) if kind == "short" else settings()["mascot"].get("size_long", 250))
+            lst = mascot.build(narr, fps, size, workdir)
+            mx, my = mascot.position(kind, W, H, size)
+            host = f"[hostin]overlay=x={mx}:y='{my}+5*sin(2*PI*t/2.4)':eval=frame:shortest=0:eof_action=pass,"
+            mascot_input = ["-f", "concat", "-safe", "0", "-i", str(lst)]
+        except Exception as e:  # noqa: BLE001
+            log.warning("mascot skipped: %s", e)
+            host = ""
+    sub = f"subtitles='{_esc(ass)}':fontsdir='{_esc(FONTS_DIR)}'[main]"
+    fl.append(f"[{cur}][logo]overlay=x=W-w-36:y={ly}:shortest=1" + (f"[lg];[lg]{host}{sub}" if host else f",{sub}"))
     audio_map = f"{ai}:a"
     intro_dur = 0.0
     if use_bookends:
@@ -214,6 +229,10 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     else:
         fl.append("[main]scale=out_range=tv,format=yuv420p[vout]")  # full-range JPEG inputs would tag output yuvj420p
         fl.append(f"[{ai}:a]loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000[aout]" % settings()["audio"]["target_lufs"])
+    if host:
+        hi = n + 2 + (2 if use_bookends else 0)
+        cmd += mascot_input
+        fl.append(f"[{hi}:v]fps={fps},format=rgba,trim=duration={total:.3f},setpts=PTS-STARTPTS[hostin]")
     audio_map = "[aout]"
     out = workdir / f"final_{kind}.mp4"
     pr, crf = preset()
