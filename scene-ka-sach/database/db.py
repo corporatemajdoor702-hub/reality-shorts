@@ -16,7 +16,7 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
-MIGRATIONS = [("topics", "search_query", "TEXT")]
+MIGRATIONS = [("topics", "search_query", "TEXT"), ("topics", "avoid_json", "TEXT")]
 
 
 def init() -> None:

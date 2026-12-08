@@ -9,6 +9,7 @@ Topic verdict: ready | hold (needs review) | reject.
 """
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
 from agents import llm, prompts
 from agents.textutil import domain
@@ -104,6 +105,11 @@ def build_dossier(topic_id: int) -> dict:
             db.ex("INSERT INTO sources(claim_id,url,publisher,published_date,evidence,reachable,trust) VALUES(?,?,?,?,?,?,?)",
                   (cid, s["url"], s.get("publisher"), s.get("date"), s.get("evidence"),
                    None if s["reachable"] is None else int(s["reachable"]), s["trust"]))
+    avoid = avoid_terms(d)
+    db.ex("UPDATE topics SET avoid_json=? WHERE id=?", (json.dumps(avoid, ensure_ascii=False), topic_id))
+    for c in db.q("SELECT id, claim FROM claims WHERE topic_id=?", (topic_id,)):
+        if mentions_avoided(c["claim"], avoid):         # never usable: names a minor / private person / health detail
+            db.ex("UPDATE claims SET status='excluded', notes='privacy: mentions an avoided name' WHERE id=?", (c["id"],))
     verdict, reason = verdict_for(topic_id, d)
     new_status = {"ready": "researched", "hold": "held", "reject": "rejected"}[verdict]
     # a 'ready' verdict's note (e.g. "short only: ...") is information, not a hold: the gate holds on hold_reason
@@ -176,6 +182,29 @@ def rss_dossier(t: dict) -> dict:
     return d
 
 
+def avoid_terms(d: dict) -> list[str]:
+    """Names/words the video must not mention (minors, private individuals, health, addresses), plus every
+    person the dossier marks as not a public figure."""
+    terms = [str(x).strip() for x in (d.get("avoid") or []) if str(x).strip()]
+    terms += [p["name"].strip() for p in d.get("people", []) if p.get("public_figure") is False and p.get("name")]
+    return list(dict.fromkeys(t for t in terms if len(t) >= 3))
+
+
+def mentions_avoided(text: str, avoid: list[str]) -> list[str]:
+    low = (text or "").lower()
+    return [a for a in avoid if re.search(rf"(?<!\w){re.escape(a.lower())}(?!\w)", low)]
+
+
+def topic_avoid(topic_id: int) -> list[str]:
+    t = db.one("SELECT avoid_json, parent_topic_id FROM topics WHERE id=?", (topic_id,))
+    if t and t["parent_topic_id"]:
+        return topic_avoid(t["parent_topic_id"])
+    try:
+        return json.loads(t["avoid_json"] or "[]") if t else []
+    except (ValueError, TypeError):
+        return []
+
+
 def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
     t = db.one("SELECT * FROM topics WHERE id=?", (topic_id,))
     claims = db.q("SELECT * FROM claims WHERE topic_id=?", (topic_id,))
@@ -193,8 +222,13 @@ def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
         return "reject", f"insufficient research: {reputable} reputable/official sources (Short needs 2, long 5)"
     if len(confirmed) < need and not short_only:
         return "reject", f"insufficient research: {len(confirmed)} confirmed claims (< {need})"
-    if any(p.get("public_figure") is False for p in d.get("people", [])) or d.get("privacy_flags"):
-        flags = "; ".join(d.get("privacy_flags", [])) or "private individual involved"
+    # Privacy: a story that is ABOUT a minor / private person / health / address is held. People who only appear
+    # around the story are listed in "avoid": claims naming them are excluded and the script may not name them.
+    avoid = avoid_terms(d)
+    private = [p.get("name", "") for p in d.get("people", []) if p.get("public_figure") is False]
+    uncovered = [n for n in private if not mentions_avoided(n, avoid)]
+    if uncovered or d.get("privacy_flags"):
+        flags = "; ".join(d.get("privacy_flags", [])) or f"private individual involved: {', '.join(uncovered)}"
         return "hold", f"privacy review: {flags}"
     if t["sensitivity"] == "high":
         return "hold", "high-sensitivity topic: human legal/editorial review required"

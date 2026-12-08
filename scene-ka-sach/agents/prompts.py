@@ -67,7 +67,8 @@ Return ONLY JSON:
               "sources":[{{"url":"https://...","publisher":"...","date":"YYYY-MM-DD or unknown","evidence":"..."}}]}}],
   "timeline": [{{"date":"YYYY or YYYY-MM","event":"...","claim_key":"C#"}}],
   "people": [{{"name":"...","role":"...","public_figure":true|false,"pronunciation":"Hinglish phonetic spelling"}}],
-  "privacy_flags": ["anything involving minors, private individuals, health, addresses"],
+  "privacy_flags": ["ONLY when the story itself is ABOUT a minor, a private individual, someone's health or an address and cannot be told without it"],
+  "avoid": ["exact names/words the video must NOT mention: minors (e.g. a celebrity's children), private individuals, health details, addresses that appear around the story but are not needed to tell it"],
   "open_questions": ["things we could NOT verify"]
 }}"""
 
@@ -225,4 +226,6 @@ Return ONLY JSON:
    "evidence":[{{"source":1,"quote":"exact words from source 1"}}]}}],
   "timeline":[{{"date":"YYYY","event":"...","claim_key":"C#"}}],
   "people":[{{"name":"...","role":"...","public_figure":true|false,"pronunciation":"..."}}],
-  "privacy_flags":[],"open_questions":[]}}"""
+  "privacy_flags":["ONLY if the story is ABOUT a minor/private person/health/address"],
+  "avoid":["exact names/words of minors, private people, health details, addresses the video must NOT mention"],
+  "open_questions":[]}}"""

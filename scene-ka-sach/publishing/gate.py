@@ -1,6 +1,7 @@
 """Publishing gate. A video is only scheduled publicly if EVERY check passes; otherwise it is HELD with reasons."""
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
 from core import control
 from database import db
@@ -27,6 +28,12 @@ def evaluate(video_id: int, target: str = "public") -> dict:
             reasons.append("autonomous publishing not enabled (and no manual approval)")
         if root_topic["status"] in ("held", "rejected") or root_topic["hold_reason"]:
             reasons.append(f"research hold: {root_topic['hold_reason']}")
+        from agents import factcheck
+        meta = Path(v["metadata_path"]).read_text(encoding="utf-8") if v["metadata_path"] and Path(v["metadata_path"]).exists() else ""
+        meta = re.sub(r"https?://\S+", " ", meta)        # source URL slugs may carry names; the text must not
+        named = factcheck.mentions_avoided(meta, factcheck.topic_avoid(root_topic["id"]))
+        if named:
+            reasons.append(f"title/description names someone it must not (privacy): {named}")
         if root_topic["sensitivity"] == "high" and control.get(f"approve:{video_id}") != "1":
             reasons.append("high-sensitivity topic needs human approval (defamation/privacy risk)")
         render = json.loads((Path(v["workdir"]) / "render.json").read_text()) if v["workdir"] else {}

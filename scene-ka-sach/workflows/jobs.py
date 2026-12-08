@@ -37,6 +37,10 @@ def produce_next(prefer: str = "long"):
     if not control.get("short_only_unhold_v1"):  # once: 'short only' notes were wrongly stored as hold reasons
         db.ex("UPDATE topics SET hold_reason=NULL WHERE status IN ('researched','scripted') AND hold_reason LIKE 'short only:%'")
         control.set("short_only_unhold_v1", "done")
+    if not control.get("privacy_avoid_v1"):  # once: people around a story used to hold it; now they're just avoided
+        db.ex("UPDATE topics SET status='selected', hold_reason=NULL WHERE status='held' AND parent_topic_id IS NULL "
+              "AND hold_reason LIKE 'privacy review%' AND created_at >= datetime('now','-5 days')")
+        control.set("privacy_avoid_v1", "done")
     min_score = settings()["research"]["min_score"]
     made, res = [], {}
     for _ in range(5):  # a topic can be rejected/held at fact-check: try the next one

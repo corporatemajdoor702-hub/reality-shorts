@@ -39,7 +39,7 @@ def recent_openings(n: int = 12) -> list[str]:
     return outs
 
 
-def validate(script: dict, kind: str, claims: list[dict], openings: list[str]) -> list[str]:
+def validate(script: dict, kind: str, claims: list[dict], openings: list[str], avoid: list[str] | None = None) -> list[str]:
     errs: list[str] = []
     scenes = script.get("scenes") or []
     if not scenes:
@@ -67,6 +67,9 @@ def validate(script: dict, kind: str, claims: list[dict], openings: list[str]) -
             cited += 1
         if refs & alleg and not any(h in text for h in HEDGES):
             errs.append(f"scene {n}: uses allegation {sorted(refs & alleg)} without attribution wording")
+        hit = factcheck.mentions_avoided(f"{s.get('narration', '')} {s.get('on_screen_text') or ''}", avoid or [])
+        if hit:
+            errs.append(f"scene {n}: must not mention {hit} (privacy: minor / private person / health / address)")
         for b in BANNED:
             if b in text:
                 errs.append(f"scene {n}: banned phrase '{b}'")
@@ -114,6 +117,10 @@ def write(topic_id: int, kind: str | None = None, angle: str | None = None, out_
         return f"verified {c['claim_type']}"
     claims_txt = "\n".join(f"{c['claim_key']} ({label(c)}): {c['claim']}" for c in claims)
     extra = f"SHORT ANGLE (must be independent of the long video): {angle}" if angle else ""
+    avoid = factcheck.topic_avoid(topic_id)
+    if avoid:
+        extra += ("\nPRIVACY: never name or refer to these (minors / private people / health / addresses): "
+                  + ", ".join(avoid))
     feedback = ""
     for attempt in range(max_revisions + 1):
         prompt = prompts.SCRIPT_PROMPT.format(
@@ -125,7 +132,7 @@ def write(topic_id: int, kind: str | None = None, angle: str | None = None, out_
             prompt += f"\n\nYOUR PREVIOUS DRAFT FAILED REVIEW. Fix ALL of these:\n{feedback}"
         res = llm.complete(f"script_{kind}", prompts.SCRIPT_SYSTEM, prompt, ref=f"topic:{topic_id}")
         script = res.data
-        errs = validate(script, kind, claims, openings)
+        errs = validate(script, kind, claims, openings, avoid)
         if not errs:
             break
         feedback = "\n".join(f"- {e}" for e in errs)

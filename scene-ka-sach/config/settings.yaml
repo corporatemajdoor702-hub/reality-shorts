@@ -148,6 +148,12 @@ research:
     - yourstory.com
     - entrackr.com
     - medianama.com
+    # entertainment desks of established Indian media groups
+    - zoomtventertainment.com   # Times Network
+    - indulgexpress.com         # The New Indian Express group
+    - etimes.in                 # Times of India entertainment
+    - ottplay.com               # HT Media
+    - koimoi.com
     - koimoi.com
     - boxofficeindia.com
     - rediff.com
