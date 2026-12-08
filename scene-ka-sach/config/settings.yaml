@@ -65,6 +65,12 @@ formats:
     height: 1080
     fps: 30
     target_minutes: [8, 12]
+    # owner 2026-12-08: make the long video on fewer facts too. Every fact is still verified; the video just runs
+    # shorter (compact_minutes) when there are fewer than full_claims, so it isn't padded with guesses.
+    min_claims: 6
+    full_claims: 10
+    compact_minutes: [5, 7]
+    min_sources: 3            # distinct reputable/official sources a long video must cite
     words_per_minute: 150     # Hinglish narration pace
   short:
     width: 1080

@@ -22,7 +22,7 @@ def test_well_sourced_long_stays_long():
 
 
 def test_thinly_sourced_long_becomes_short():
-    tid = _topic(12, 3)          # enough claims, but only 3 reputable sources: the gate would hold the long video
+    tid = _topic(12, 2)          # enough claims, but only 2 reputable sources: the gate would hold the long video
     verdict, note = verdict_for(tid, {})
     assert verdict == "ready" and "reputable sources" in note
     assert db.one("SELECT kind FROM topics WHERE id=?", (tid,))["kind"] == "short"
@@ -58,3 +58,13 @@ def test_script_must_not_name_avoided_people():
              "visual": {"type": "stock"}, "on_screen_text": ""}
     errs = validate({"scenes": [scene]}, "short", [{"claim_key": "C1", "claim_type": "fact"}], [], ["Chhotu Kalpanik"])
     assert any("must not mention" in e for e in errs)
+
+
+def test_fewer_facts_make_a_compact_long_video():
+    from agents.script_agent import long_minutes, target_words
+    tid = _topic(7, 4)           # 7 verified facts, 4 sources: still a long video (owner 2026-12-08), just shorter
+    assert verdict_for(tid, {}) == ("ready", None)
+    assert db.one("SELECT kind FROM topics WHERE id=?", (tid,))["kind"] == "long"
+    assert long_minutes(7) == [5, 7] and long_minutes(12) == [8, 12]
+    assert target_words("long", 7)[0] < target_words("long", 12)[0]
+    assert verdict_for(_topic(4, 4), {})[0] == "ready"      # 4 facts: a Short instead

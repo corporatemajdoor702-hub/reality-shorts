@@ -209,17 +209,19 @@ def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
     t = db.one("SELECT * FROM topics WHERE id=?", (topic_id,))
     claims = db.q("SELECT * FROM claims WHERE topic_id=?", (topic_id,))
     confirmed = [c for c in claims if c["status"] == "confirmed"]
-    need = 10 if t["kind"] == "long" else 3
+    fl = settings()["formats"]["long"]
+    need = fl.get("min_claims", 10) if t["kind"] == "long" else 3
+    min_src = fl.get("min_sources", 5)
     # the publish gate needs >= 5 distinct reputable/official sources in a long video's description:
     # predict that here so a thinly-sourced story becomes a Short instead of a long video that gets held
     reputable = db.one("SELECT COUNT(DISTINCT s.url) n FROM sources s JOIN claims c ON c.id=s.claim_id "
                        "WHERE c.topic_id=? AND c.status IN ('confirmed','allegation_reported') "
                        "AND s.trust IN ('reputable','official')", (topic_id,))["n"]
-    thin = t["kind"] == "long" and len(confirmed) >= need and reputable < 5
+    thin = t["kind"] == "long" and len(confirmed) >= need and reputable < min_src
     short_only = (t["kind"] == "long" and t["parent_topic_id"] is None
                   and (3 <= len(confirmed) < need or thin) and reputable >= 2)
     if thin and not short_only:
-        return "reject", f"insufficient research: {reputable} reputable/official sources (Short needs 2, long 5)"
+        return "reject", f"insufficient research: {reputable} reputable/official sources (Short needs 2, long {min_src})"
     if len(confirmed) < need and not short_only:
         return "reject", f"insufficient research: {len(confirmed)} confirmed claims (< {need})"
     # Privacy: a story that is ABOUT a minor / private person / health / address is held. People who only appear
@@ -238,7 +240,7 @@ def verdict_for(topic_id: int, d: dict) -> tuple[str, str | None]:
     if short_only:
         # enough verified facts for a 40-60 s Short, not for 8-12 min: make it a Short instead of dropping it
         db.ex("UPDATE topics SET kind='short' WHERE id=?", (topic_id,))
-        return "ready", (f"short only: {reputable} reputable sources (long needs 5)" if thin
+        return "ready", (f"short only: {reputable} reputable sources (long needs {min_src})" if thin
                          else f"short only: {len(confirmed)} confirmed claims (long needs {need})")
     return "ready", None
 

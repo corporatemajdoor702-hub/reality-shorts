@@ -19,10 +19,18 @@ VISUAL_TYPES = {"title_card", "text_reveal", "timeline", "quote_card", "stat_car
                 "split_compare", "documentary_bg", "clip"}
 
 
-def target_words(kind: str) -> tuple[int, str]:
+def long_minutes(n_claims: int | None = None) -> list[float]:
+    """Full length with enough verified facts, compact (shorter, not padded) with fewer."""
+    f = settings()["formats"]["long"]
+    if n_claims is not None and n_claims < f.get("full_claims", 10):
+        return f.get("compact_minutes", f["target_minutes"])
+    return f["target_minutes"]
+
+
+def target_words(kind: str, n_claims: int | None = None) -> tuple[int, str]:
     f = settings()["formats"][kind]
     if kind == "long":
-        mins = sum(f["target_minutes"]) / 2
+        mins = sum(long_minutes(n_claims)) / 2
         return int(mins * f["words_per_minute"]), f"{mins:.0f} minutes"
     secs = sum(f["target_seconds"]) / 2
     return int(secs / 60 * f["words_per_minute"]), f"{secs:.0f} seconds"
@@ -47,11 +55,12 @@ def validate(script: dict, kind: str, claims: list[dict], openings: list[str], a
     keys = {c["claim_key"] for c in claims}
     alleg = {c["claim_key"] for c in claims if c["claim_type"] == "allegation"}
     total = sum(words(s.get("narration", "")) for s in scenes)
-    tw, _ = target_words(kind)
+    tw, _ = target_words(kind, len(claims))
     lo, hi = (0.8, 1.25) if kind == "long" else (0.75, 1.2)
     f = settings()["formats"][kind]
     if kind == "long":
-        mn, mx = f["target_minutes"][0] * f["words_per_minute"] * 0.97, f["target_minutes"][1] * f["words_per_minute"]
+        lm = long_minutes(len(claims))
+        mn, mx = lm[0] * f["words_per_minute"] * 0.97, lm[1] * f["words_per_minute"]
     else:
         mn, mx = f["target_seconds"][0] / 60 * f["words_per_minute"], f["target_seconds"][1] / 60 * f["words_per_minute"]
     if not (min(mn, tw * lo) <= total <= max(mx, tw * hi)):
@@ -107,7 +116,7 @@ def write(topic_id: int, kind: str | None = None, angle: str | None = None, out_
     dossier_md = data("research/dossiers") / f"topic_{(t['parent_topic_id'] or topic_id):04d}.md"
     timeline = "\n".join(l for l in dossier_md.read_text(encoding="utf-8").splitlines()
                          if l.startswith("- ") and ":" in l[:16]) if dossier_md.exists() else ""
-    tw, desc = target_words(kind)
+    tw, desc = target_words(kind, len(claims))
     openings = recent_openings()
     # NOTE: the bracket form "C1 [fact/confirmed]: ..." trips Gemini's PROHIBITED_CONTENT prompt filter (verified
     # by workflows/diag_refusal.py); plain-word labels do not.

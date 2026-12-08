@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 from core import control
+from core.config import settings
 from database import db
 
 
@@ -46,7 +47,7 @@ def evaluate(video_id: int, target: str = "public") -> dict:
         if bad_assets:
             reasons.append(f"copyright uncertainty: {len(bad_assets)} assets without verified licence")
         meta = json.loads(Path(v["metadata_path"]).read_text(encoding="utf-8")) if v["metadata_path"] else {}
-        if len(meta.get("sources", [])) < (5 if v["kind"] == "long" else 2):
+        if len(meta.get("sources", [])) < (settings()["formats"]["long"].get("min_sources", 5) if v["kind"] == "long" else 2):
             reasons.append("too few reputable sources cited")
         if meta.get("title_checks", {}).get(meta.get("recommended_title"), ["?"]):
             reasons.append("recommended title failed accuracy checks")
