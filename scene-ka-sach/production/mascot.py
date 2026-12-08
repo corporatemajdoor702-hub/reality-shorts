@@ -7,7 +7,6 @@ nothing and needs no GPU. The renderer overlays it with `-f concat -safe 0 -i <l
 from __future__ import annotations
 import subprocess
 from pathlib import Path
-import numpy as np
 from PIL import Image, ImageDraw
 from production import brand as B
 
@@ -65,6 +64,7 @@ def draw(mouth: int, blink: bool, size: int) -> Image.Image:
 
 def mouth_track(wav: Path, fps: int) -> list[int]:
     """Mouth state per video frame from the narration loudness."""
+    import numpy as np   # lazy: a missing numpy only skips the host, never the whole render
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
