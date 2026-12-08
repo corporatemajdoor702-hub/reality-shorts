@@ -154,7 +154,14 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
 
     # 5) subtitles
     scene_words = [(starts[i], [tuple(w) for w in vmap[sc["n"]]["words"]]) for i, sc in enumerate(scenes)]
-    ass = subtitles.build(scene_words, W, H, kind, workdir / "subs.ass")
+    # animated headlines on scenes whose picture carries no text of its own (photos, b-roll, real clips)
+    heads = []
+    for i, sc in enumerate(scenes):
+        vt = (sc.get("visual") or {}).get("type")
+        if sc.get("on_screen_text") and (vt in ("photo", "stock", "clip") or vis[i].get("video") or vis[i].get("prepared")):
+            s0 = starts[i] + (T if i else 0) + 0.15
+            heads.append((s0, min(starts[i] + slots[i] - 0.1, s0 + 4.5), sc["on_screen_text"]))
+    ass = subtitles.build(scene_words, W, H, kind, workdir / "subs.ass", heads)
 
     # 6) logo bug
     logo = workdir / "logo_bug.png"

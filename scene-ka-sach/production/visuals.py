@@ -414,7 +414,7 @@ def render_scene(scene: dict, w: int, h: int, out: Path, video_id=None, context:
         got = commons_image(v.get("query", "")) if vt == "photo" else None
         got = got or pexels_image(v.get("query", ""), "portrait" if h > w else "landscape")
         if got:
-            photo_frame(c, got["path"], scene.get("on_screen_text", ""), got["attribution"])
+            photo_frame(c, got["path"], "", got["attribution"])  # headline is animated on top by the renderer
             origin = "commons" if "commons" in str(got["path"]) else "pexels"
             lic, extra = got["license"], got
         else:
