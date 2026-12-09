@@ -7,12 +7,13 @@ on:
     - cron: "17 0 * * *"   # daily 05:47 IST: produce long + 2 Shorts, schedule them for the next day's 09:00/12:00/18:00 IST
     - cron: "20 3 * * *"   # 08:50 IST: post the 09:00 Short to Instagram as a Reel
     - cron: "20 12 * * *"  # 17:50 IST: post the 18:00 Short to Instagram as a Reel
+    - cron: "12 8 * * *"   # 13:42 IST: upload-only, right after YouTube's daily quota resets (08:00 UTC)
   workflow_dispatch:
     inputs:
       prefer:
-        description: "long = new topic package, short = queued Shorts"
+        description: "long = new topic package, short = queued Shorts, publish = upload parked videos only"
         type: choice
-        options: [long, short]
+        options: [long, short, publish]
         default: long
   push:
     branches: [claude/scene-ka-sach]   # setup branch: integration check; commit message [run-autopilot] = full PRIVATE test
@@ -83,7 +84,7 @@ jobs:
       - name: Autopilot
         if: (github.event_name != 'push' || contains(github.event.head_commit.message, '[run-autopilot]')) && github.event.schedule != '20 3 * * *' && github.event.schedule != '20 12 * * *'
         working-directory: scene-ka-sach
-        run: python cli.py autopilot --prefer "${{ inputs.prefer || 'long' }}"
+        run: python cli.py autopilot --prefer "${{ github.event.schedule == '12 8 * * *' && 'publish' || inputs.prefer || 'long' }}"
       - name: Save pipeline state
         if: always()
         run: bash scene-ka-sach/workflows/ci_state.sh save

@@ -46,7 +46,7 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     sub.add_parser("daemon", help="built-in scheduler (alternative to n8n)")
     p = sub.add_parser("autopilot", help="one unattended cycle (GitHub Actions)")
-    p.add_argument("--prefer", choices=["long", "short"], default="long")
+    p.add_argument("--prefer", choices=["long", "short", "publish"], default="long")
     a = ap.parse_args()
 
     from core import budget, control
@@ -185,7 +185,8 @@ def autopilot(prefer: str) -> int:
             report["restored"] = carry.restore()   # videos finished earlier but not yet uploaded (quota/outage)
         except Exception as e:  # noqa: BLE001
             report["restored"] = {"error": str(e)[:200]}
-        report["produce"] = jobs.produce_next(prefer)
+        if prefer != "publish":   # 'publish' = upload-only run right after the YouTube quota resets (13:30 IST)
+            report["produce"] = jobs.produce_next(prefer)
         try:
             report["publish"] = pipeline.publish_due(private_test=not report["autonomous"])
         except Exception as e:  # noqa: BLE001
@@ -207,7 +208,9 @@ def autopilot(prefer: str) -> int:
         with open(summary, "a", encoding="utf-8") as f:
             f.write("## SCENE KA SACH autopilot\n```json\n" + text[:60000] + "\n```\n")
     failed = db.q("SELECT id, hold_reason FROM videos WHERE stage='failed' AND created_at >= ?", (started,))
-    pub_errors = [p for p in report.get("publish") or [] if isinstance(p, dict) and "error" in p]
+    # out of daily upload quota is expected (parked, uploaded by the 13:42 IST run): not a failure
+    pub_errors = [p for p in report.get("publish") or [] if isinstance(p, dict) and "error" in p
+                  and "units; used" not in str(p["error"])]
     errors = [k for k in ("research",) if isinstance(report.get(k), dict) and report[k].get("ok") is False]
     nothing = isinstance(report.get("produce"), dict) and "skipped" in report["produce"] and prefer == "long"
     if errors or nothing or failed or pub_errors or "publish_error" in report:
