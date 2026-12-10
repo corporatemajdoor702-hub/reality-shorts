@@ -19,6 +19,28 @@ def research():
     return pipeline.research_cycle()
 
 
+def _names(subject: str | None) -> set[str]:
+    import re
+    from agents.textutil import normalize
+    return {normalize(x) for x in re.split(r"[,/(&]| and | aur ", subject or "") if len(normalize(x)) >= 4}
+
+
+def repeat_of_recent(topic_id: int) -> str | None:
+    """A long video on the same person in the last 3 days, or on a near-identical story in the last 14 days."""
+    from agents.textutil import similarity
+    t = db.one("SELECT title, subject FROM topics WHERE id=?", (topic_id,))
+    recent = db.q("SELECT v.id, v.created_at, tt.title, tt.subject FROM videos v JOIN topics tt ON tt.id=v.topic_id "
+                  "WHERE v.kind='long' AND v.stage NOT IN ('failed','expired') AND v.topic_id!=? "
+                  "AND v.created_at >= datetime('now','-14 days')", (topic_id,))
+    for r in recent:
+        if similarity(t["title"] or "", r["title"] or "") >= 0.55:
+            return f"repeat: same story as long video {r['id']}"
+        same_person = bool(_names(t["subject"]) & _names(r["subject"]))
+        if same_person and db.one("SELECT ? >= datetime('now','-3 days') ok", (r["created_at"],))["ok"]:
+            return f"repeat: long video {r['id']} on {t['subject']} in the last 3 days"
+    return None
+
+
 def produce_next(prefer: str = "long"):
     """prefer='long': new topic package (long + first Shorts). prefer='short': queued Short angles only."""
     from core.config import settings
@@ -53,6 +75,11 @@ def produce_next(prefer: str = "long"):
                        "AND created_at >= datetime('now','-3 days') ORDER BY score DESC LIMIT 1", (min_score,)))
         if not t:
             break
+        rep = repeat_of_recent(t["id"])
+        if rep:   # same story / same person as a recent long video: viewers would see the same video twice
+            db.ex("UPDATE topics SET status='skipped', hold_reason=? WHERE id=?", (rep, t["id"]))
+            log.info("topic %s skipped: %s", t["id"], rep)
+            continue
         try:
             res = pipeline.produce_topic(t["id"])
         except Exception as e:  # e.g. Gemini daily allowance spent during the dossier: stop cleanly, retry next run
