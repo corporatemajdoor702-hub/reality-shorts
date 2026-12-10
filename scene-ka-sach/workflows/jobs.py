@@ -127,7 +127,12 @@ def post_comments():
 
 def analytics():
     from analytics import collector
-    return {"rows": collector.sync()}
+    out = {"public_stats": len(collector.public_stats())}   # API key: works without the analytics scope
+    try:
+        out["rows"] = collector.sync()
+    except Exception as e:  # noqa: BLE001
+        out["analytics_api"] = str(e)[:160]
+    return out
 
 
 def weekly_report():

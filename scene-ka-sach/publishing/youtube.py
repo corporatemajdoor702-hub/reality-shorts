@@ -269,8 +269,16 @@ def post_comment(video_id: int) -> None:
     """Post the prepared comment once the video is public. (The API cannot pin comments — pin it in Studio.)"""
     v = db.one("SELECT * FROM videos WHERE id=?", (video_id,))
     meta = json.loads(Path(v["metadata_path"]).read_text(encoding="utf-8"))
+    text = meta["pinned_comment"]
+    if v["kind"] == "short":   # send Short viewers to the full story (long videos get almost no traffic otherwise)
+        t = db.one("SELECT id, parent_topic_id FROM topics WHERE id=?", (v["topic_id"],))
+        root = t["parent_topic_id"] or t["id"]
+        lv = db.one("SELECT youtube_id FROM videos WHERE topic_id=? AND kind='long' AND youtube_id IS NOT NULL "
+                    "AND publish_at <= strftime('%Y-%m-%dT%H:%M:%SZ','now')", (root,))
+        if lv:
+            text = f"🎬 Poori story (full video): https://youtu.be/{lv['youtube_id']}\n\n{text}"
     yt = service()
     ch = channel_info()
     call("commentThreads.insert", yt.commentThreads().insert(part="snippet", body={"snippet": {
         "channelId": ch["id"], "videoId": v["youtube_id"],
-        "topLevelComment": {"snippet": {"textOriginal": meta["pinned_comment"]}}}}))
+        "topLevelComment": {"snippet": {"textOriginal": text}}}}))

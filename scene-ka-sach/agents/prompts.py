@@ -189,6 +189,10 @@ or creator; never a private person who went viral. For "subject" give the person
 ITEMS:
 {headlines}
 
+OUR OWN RESULTS (real view counts of our published videos, best first). Learn from them: pick more stories like
+the ones that got views (same kind of show / person / moment) and fewer like the ones that didn't:
+{performance}
+
 ALREADY COVERED (avoid repeats):
 {existing}
 

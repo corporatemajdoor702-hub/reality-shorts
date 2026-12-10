@@ -115,6 +115,19 @@ def run_cycle(n: int | None = None) -> list[int]:
         raise
 
 
+def performance(limit: int = 8) -> str:
+    """Our best and worst videos by views (latest public count, published > 1 day ago)."""
+    rows = db.q("SELECT v.kind, t.title, t.subject, MAX(a.views) views FROM videos v JOIN topics t ON t.id=v.topic_id "
+                "JOIN analytics a ON a.youtube_id=v.youtube_id WHERE v.publish_at <= strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 day') "
+                "GROUP BY v.id ORDER BY views DESC")
+    if not rows:
+        return "(no data yet)"
+    def fmt(r):
+        return f"- {r['views']:,} views ({r['kind']}): {r['title'][:90]} [{r['subject']}]"
+    top, bottom = rows[:limit], [r for r in rows[-limit:] if r not in rows[:limit]]
+    return "BEST:\n" + "\n".join(map(fmt, top)) + ("\nWORST:\n" + "\n".join(map(fmt, bottom)) if bottom else "")
+
+
 def run_cycle_rss(n: int | None = None) -> list[int]:
     from agents import news
     cfg = settings()["research"]
@@ -137,7 +150,7 @@ def run_cycle_rss(n: int | None = None) -> list[int]:
     today = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     lines = "\n".join(f"{i + 1}. {h['title']} — {h['publisher']} ({h['date']})" for i, h in enumerate(uniq))
     res = llm.complete("research_topics_rss", prompts.RESEARCH_SYSTEM, prompts.RSS_RESEARCH_PROMPT.format(
-        today=today, headlines=lines, existing="\n".join(pool[:120]) or "(none)", n=n))
+        today=today, headlines=lines, existing="\n".join(pool[:120]) or "(none)", n=n, performance=performance()))
     items = res.data if isinstance(res.data, list) else res.data.get("topics", [])
     ids, used_tips = [], {}
     for it in items:
