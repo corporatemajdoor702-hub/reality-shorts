@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -17,6 +18,7 @@ def main():
     ap = argparse.ArgumentParser(prog="ssk")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    sub.add_parser("stats")
     sub.add_parser("brand", help="generate logo, banner, profile image, intro/outro")
     sub.add_parser("research", help="run one research cycle (20 topics) and select the best")
     p = sub.add_parser("produce", help="produce a topic package (long + shorts)")
@@ -56,6 +58,17 @@ def main():
                           "topics": db.q("SELECT status, COUNT(*) n FROM topics GROUP BY status"),
                           "videos": db.q("SELECT stage, kind, COUNT(*) n FROM videos GROUP BY stage, kind"),
                           "budget": budget.report()}, indent=1, ensure_ascii=False))
+    elif a.cmd == "stats":
+        from analytics import collector
+        rows = collector.public_stats()
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        lines = [f"| {r['video']} | {r['kind']} | {(r['publish_at'] or '')[:16]} | {r['views'] if r['visible'] else 'not public'} "
+                 f"| {r['likes']} | {r['comments']} | {r['title'][:60]} |" for r in rows]
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write("## Video stats\n| id | kind | publish (UTC) | views | likes | comments | title |\n|---|---|---|---|---|---|---|\n"
+                        + "\n".join(lines) + "\n")
     elif a.cmd == "brand":
         from production.brand_assets import build_all
         print(build_all())

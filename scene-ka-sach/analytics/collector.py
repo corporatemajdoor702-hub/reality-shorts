@@ -142,3 +142,38 @@ def weekly_report() -> Path:
     out = data("analytics/reports") / f"weekly_{date.today().isoformat()}.md"
     out.write_text("\n".join(L), encoding="utf-8")
     return out
+
+
+def public_stats() -> list[dict]:
+    """Views/likes/comments of every uploaded video from the public Data API (YOUTUBE_API_KEY, 1 unit per 50 videos).
+    Works without the Analytics scope; also stored in the analytics table under today's date."""
+    from core.config import env
+    from core.http import request
+    key = env("YOUTUBE_API_KEY")
+    vids = db.q("SELECT v.id, v.kind, v.youtube_id, v.publish_at, t.title, t.subject FROM videos v "
+                "JOIN topics t ON t.id=v.topic_id WHERE v.youtube_id IS NOT NULL ORDER BY v.id")
+    if not key or not vids:
+        return []
+    out = []
+    for i in range(0, len(vids), 50):
+        chunk = vids[i:i + 50]
+        r = request("GET", "https://www.googleapis.com/youtube/v3/videos", retries=1, params={
+            "part": "statistics,status,contentDetails", "id": ",".join(v["youtube_id"] for v in chunk), "key": key})
+        if not r.ok:
+            log.warning("public stats: HTTP %s %s", r.status_code, r.text[:200])
+            continue
+        got = {it["id"]: it for it in r.json().get("items", [])}
+        for v in chunk:
+            it = got.get(v["youtube_id"])
+            st = (it or {}).get("statistics", {})
+            row = {"video": v["id"], "kind": v["kind"], "youtube_id": v["youtube_id"], "publish_at": v["publish_at"],
+                   "title": v["title"], "subject": v["subject"],
+                   "visible": bool(it),   # private / scheduled videos are not returned to an API key
+                   "views": int(st.get("viewCount", 0) or 0), "likes": int(st.get("likeCount", 0) or 0),
+                   "comments": int(st.get("commentCount", 0) or 0),
+                   "duration": (it or {}).get("contentDetails", {}).get("duration")}
+            out.append(row)
+            if it:
+                db.ex("INSERT OR REPLACE INTO analytics(youtube_id,day,views) VALUES(?,date('now'),?)",
+                      (v["youtube_id"], row["views"]))
+    return out
