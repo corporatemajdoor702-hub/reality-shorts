@@ -166,6 +166,8 @@ def upload(video_id: int, publish_at_utc: str | None = None, privacy: str = "pri
     if dup:
         raise RuntimeError(f"duplicate content: identical file already uploaded as {dup['youtube_id']}")
     meta = json.loads(Path(v["metadata_path"]).read_text(encoding="utf-8"))
+    if meta.get("pinned_comment"):   # video files are gone by the time it goes public: keep the comment
+        control.set(f"comment:{video_id}", meta["pinned_comment"])
     p = settings()["publishing"]
     status = {"privacyStatus": "private" if publish_at_utc else privacy, "selfDeclaredMadeForKids": p["made_for_kids"],
               "embeddable": True, "license": "youtube", "containsSyntheticMedia": p["contains_synthetic_media"]}
@@ -265,20 +267,24 @@ def verify(video_id: int) -> dict:
     return {"ok": ok, "problems": problems}
 
 
-def post_comment(video_id: int) -> None:
+def post_comment(video_id: int) -> bool:
     """Post the prepared comment once the video is public. (The API cannot pin comments — pin it in Studio.)"""
     v = db.one("SELECT * FROM videos WHERE id=?", (video_id,))
-    meta = json.loads(Path(v["metadata_path"]).read_text(encoding="utf-8"))
-    text = meta["pinned_comment"]
+    mp = Path(v["metadata_path"] or "")
+    text = (json.loads(mp.read_text(encoding="utf-8")).get("pinned_comment") if mp.is_file()
+            else control.get(f"comment:{video_id}")) or ""
     if v["kind"] == "short":   # send Short viewers to the full story (long videos get almost no traffic otherwise)
         t = db.one("SELECT id, parent_topic_id FROM topics WHERE id=?", (v["topic_id"],))
         root = t["parent_topic_id"] or t["id"]
         lv = db.one("SELECT youtube_id FROM videos WHERE topic_id=? AND kind='long' AND youtube_id IS NOT NULL "
                     "AND publish_at <= strftime('%Y-%m-%dT%H:%M:%SZ','now')", (root,))
         if lv:
-            text = f"🎬 Poori story (full video): https://youtu.be/{lv['youtube_id']}\n\n{text}"
+            text = f"🎬 Poori story (full video): https://youtu.be/{lv['youtube_id']}\n\n{text}".strip()
+    if not text:
+        return False   # nothing prepared (older video whose files are gone): nothing to post
     yt = service()
     ch = channel_info()
     call("commentThreads.insert", yt.commentThreads().insert(part="snippet", body={"snippet": {
         "channelId": ch["id"], "videoId": v["youtube_id"],
         "topLevelComment": {"snippet": {"textOriginal": text}}}}))
+    return True

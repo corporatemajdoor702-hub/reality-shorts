@@ -22,7 +22,7 @@ def _run(cmd: list[str], label: str) -> None:
     log.info("ffmpeg %s ...", label)
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError(f"ffmpeg {label} failed: {r.stderr[-2500:]}")
+        raise RuntimeError(f"ffmpeg {label} failed (exit {r.returncode}): {r.stderr[-2500:]}")
 
 
 def _esc(p: Path | str) -> str:
@@ -214,6 +214,7 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
             log.warning("mascot skipped: %s", e)
             host = ""
     sub = f"subtitles='{_esc(ass)}':fontsdir='{_esc(FONTS_DIR)}'[main]"
+    logo_at = len(fl)
     fl.append(f"[{cur}][logo]overlay=x=W-w-36:y={ly}:shortest=1" + (f"[lg];[lg]{host}{sub}" if host else f",{sub}"))
     audio_map = f"{ai}:a"
     intro_dur = 0.0
@@ -236,10 +237,19 @@ def render(script: dict, voice: dict, workdir: Path, video_id=None, context: dic
     audio_map = "[aout]"
     out = workdir / f"final_{kind}.mp4"
     pr, crf = preset()
-    _run(cmd + ["-filter_complex", ";".join(fl), "-map", "[vout]", "-map", audio_map,
-                "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps),
-                "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
-                str(out)], "final video")
+    enc = ["-map", "[vout]", "-map", audio_map, "-c:v", "libx264", "-preset", pr, "-crf", crf, "-pix_fmt", "yuv420p",
+           "-color_range", "tv", "-r", str(fps), "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+           "-movflags", "+faststart", str(out)]
+    try:
+        _run(cmd + ["-filter_complex", ";".join(fl)] + enc, "final video")
+    except RuntimeError as e:
+        if not host:
+            raise
+        # the animated host is an extra: never lose a video over it. Same graph without the host overlay.
+        log.warning("final render failed with the host (%s) — rendering without it", str(e)[-300:])
+        fl[logo_at] = f"[{cur}][logo]overlay=x=W-w-36:y={ly}:shortest=1,{sub}"
+        fl = [x for x in fl if not x.endswith("[hostin]")]
+        _run(cmd[:-len(mascot_input)] + ["-filter_complex", ";".join(fl)] + enc, "final video (no host)")
 
     # chapters (long only): first scene of each section
     chapters = []
